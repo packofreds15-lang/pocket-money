@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Teen's Guide to Investing</title>
+<style>
+@font-face{font-family:"Atk";src:url(atkinson-regular.woff);font-weight:400}
+@font-face{font-family:"Atk";src:url(atkinson-bold.woff);font-weight:700}
+@font-face{font-family:"Atk";src:url(atkinson-italic.woff);font-style:italic}
+@font-face{font-family:"Bric";src:url(bricolage.woff);font-weight:200 800}
+@page{size:A4;margin:0}
+:root{--ink:#14213D;--muted:#56627A;--line:#D5DCE8;--paper:#F3F6FB;--hl:#FFE45C;--blue:#2F5BEA;--blue-soft:#E3EAFE;--up:#138A55;--up-soft:#DDF3E8;--down:#C8372D;--down-soft:#FBE3E1}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Atk",sans-serif;color:var(--ink);font-size:10.6pt;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;height:297mm;padding:17mm 17mm 14mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;background:#fff}
+.page:last-child{page-break-after:auto;break-after:auto}
+h1,h2,h3{font-family:"Bric",sans-serif;margin:0;letter-spacing:-.01em;line-height:1.1}
+h2{font-size:25pt;font-weight:800;margin:2mm 0 4mm}
+h3{font-size:12.5pt;font-weight:700;margin:5mm 0 1.5mm}
+p{margin:0 0 2.6mm}
+ul,ol{margin:0 0 2.6mm;padding-left:5mm}
+li{margin-bottom:1.2mm}
+b{font-weight:700}
+mark{background:linear-gradient(transparent 14%,var(--hl) 14%,var(--hl) 86%,transparent 86%);color:var(--ink);padding:0 .5mm}
+.chap{display:flex;align-items:baseline;gap:3mm;font-family:"Bric";font-weight:700;color:var(--muted);font-size:10pt}
+.chap .n{font-size:30pt;font-weight:800;color:var(--ink);line-height:1}
+.lede{font-size:12pt;color:var(--muted);margin-bottom:4mm}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:7mm}
+.box{border:1px solid var(--line);border-radius:3mm;padding:4mm 4.5mm;margin:3mm 0;background:#fff}
+.key{border-left:2mm solid var(--hl);background:var(--paper);border-radius:2mm;padding:3mm 4.5mm;margin:3.5mm 0}
+.key b:first-child{font-family:"Bric"}
+.try{background:var(--blue-soft);border-radius:3mm;padding:3.5mm 4.5mm;margin:3.5mm 0}
+.try h3{margin-top:0}
+.warn{background:var(--down-soft);border-radius:3mm;padding:3.5mm 4.5mm;margin:3.5mm 0}
+.warn h3{margin-top:0;color:var(--down)}
+table{width:100%;border-collapse:collapse;font-size:9.6pt;margin:2mm 0 3mm}
+th{text-align:left;font-weight:700;color:var(--muted);border-bottom:1.5px solid var(--ink);padding:1.6mm 2mm}
+td{border-bottom:1px solid var(--line);padding:1.8mm 2mm;vertical-align:top}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.write{border-bottom:1px solid var(--muted);height:7mm}
+.foot{position:absolute;left:17mm;right:17mm;bottom:8mm;display:flex;justify-content:space-between;font-size:8pt;color:var(--muted);border-top:1px solid var(--line);padding-top:2mm}
+.small{font-size:8.8pt;color:var(--muted)}
+.check li{list-style:none;position:relative;padding-left:6mm}
+.check li::before{content:"";position:absolute;left:0;top:1.2mm;width:3.2mm;height:3.2mm;border:1.4px solid var(--ink);border-radius:.8mm}
+/* cover */
+.cover{background:var(--ink);color:#fff;padding:22mm 20mm}
+.cover .brand{display:flex;align-items:center;gap:3mm;font-family:"Bric";font-weight:800;font-size:14pt}
+.cover h1{font-size:50pt;font-weight:800;line-height:.98;margin:44mm 0 7mm;color:#fff}
+.cover h1 span{display:block;color:var(--hl)}
+.cover .sub{font-size:14pt;color:#C9D3EA;max-width:130mm}
+.cover .by{position:absolute;left:20mm;bottom:22mm;font-size:11pt;color:#C9D3EA}
+.cover .by b{color:#fff;font-size:13pt}
+.cover .bigcoin{position:absolute;right:-30mm;bottom:40mm;opacity:.95}
+.toc{list-style:none;padding:0;margin:4mm 0}
+.toc li{display:grid;grid-template-columns:10mm 1fr 10mm;align-items:baseline;border-bottom:1px solid var(--line);padding:2.4mm 0;margin:0}
+.toc .t{font-family:"Bric";font-weight:700;font-size:12pt}
+.toc .no{grid-column:1;grid-row:1/3;font-family:"Bric";font-weight:800;color:var(--muted);font-size:12pt}
+.toc .t{grid-column:2;grid-row:1}
+.toc .pg{grid-column:3;grid-row:1;text-align:right;font-family:"Bric";font-weight:700}
+.toc .d{grid-column:2;grid-row:2;color:var(--muted);font-size:9.4pt}
+.ladder{display:grid;grid-template-columns:repeat(5,1fr);gap:2mm;align-items:end;margin:3mm 0 1mm}
+.ladder div{border-radius:2mm 2mm 0 0;color:#fff;font-weight:700;font-size:8.6pt;padding:2mm;line-height:1.25;display:flex;align-items:flex-end}
+.ladder-cap{display:flex;justify-content:space-between;font-size:8.6pt;color:var(--muted);border-top:1.5px solid var(--ink);padding-top:1mm}
+.gloss{columns:2;column-gap:7mm;font-size:9.2pt}
+.gloss p{break-inside:avoid;margin-bottom:1.8mm}
+</style>
+</head>
+<body>
+
+<!-- 1. COVER -->
+<section class="page cover">
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#E0B21E"/><circle cx="16" cy="15" r="14" fill="#FFD84A"/><circle cx="16" cy="15" r="10.5" fill="none" stroke="#C99A12" stroke-width="1.5" stroke-dasharray="2 1.6"/><path d="M10 19 L14 14.5 L17 16.5 L22 10.5" fill="none" stroke="#14213D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 10.5 H22 V14" fill="none" stroke="#14213D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Pocket Money
+  </div>
+  <h1>The Teen's Guide <span>to Investing</span></h1>
+  <p class="sub">Everything you need to know before you invest your first rupee: budgeting, risk, compounding, index funds, researching companies and avoiding scams.</p>
+  <svg class="bigcoin" width="300" height="300" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#E0B21E"/><circle cx="16" cy="15" r="14" fill="#FFD84A"/><circle cx="16" cy="15" r="10.5" fill="none" stroke="#C99A12" stroke-width=".9" stroke-dasharray="1.6 1.3"/><path d="M10 19 L14 14.5 L17 16.5 L22 10.5" fill="none" stroke="#14213D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 10.5 H22 V14" fill="none" stroke="#14213D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="11" cy="8.5" rx="3.2" ry="1.4" fill="#FFF3B8" opacity=".8" transform="rotate(-30 11 8.5)"/></svg>
+  <p class="by"><b>Tvesha</b><br>Founder, Pocket Money · 2026 edition</p>
+</section>
+
+<!-- 2. CONTENTS + INTRO -->
+<section class="page">
+  <h2>Before you start</h2>
+  <p class="lede">You don't need much money to start learning about investing. You need time, curiosity, and a few good habits. You already have the first two.</p>
+  <ul class="toc">
+    <li><span class="no">1</span><span class="t">Get your money in order</span><span class="pg">3</span><span class="d">Needs, wants, budgets and paying yourself first</span></li>
+    <li><span class="no">2</span><span class="t">What investing really is</span><span class="pg">4</span><span class="d">Shares, funds, FDs and how you actually make money</span></li>
+    <li><span class="no">3</span><span class="t">Risk, return and the bumpy ride</span><span class="pg">5</span><span class="d">Why higher returns always come with higher risk</span></li>
+    <li><span class="no">4</span><span class="t">Compounding: your unfair advantage</span><span class="pg">6</span><span class="d">Why starting at 15 beats starting at 25, and why fees matter</span></li>
+    <li><span class="no">5</span><span class="t">Don't put all your eggs in one basket</span><span class="pg">7</span><span class="d">Diversification, index funds and investing a little every month</span></li>
+    <li><span class="no">6</span><span class="t">How to research a company</span><span class="pg">8</span><span class="d">Five questions to ask before buying any share</span></li>
+    <li><span class="no">7</span><span class="t">Investing as a teen in India, safely</span><span class="pg">9</span><span class="d">What the rules allow, and how to spot scams and bad advice</span></li>
+    <li><span class="no">8</span><span class="t">Your first-year plan and glossary</span><span class="pg">10</span><span class="d">A 12-month plan you can actually follow, plus key words</span></li>
+  </ul>
+  <div class="cols" style="margin-top:6mm">
+    <div>
+      <h3 style="margin-top:0">Why I wrote this</h3>
+      <p>My friends and I see investing everywhere on social media: stock tips, crypto screenshots, people claiming they doubled their money. What almost nobody explains is the basics. What is a share? Why do prices swing? Why does starting early matter so much?</p>
+      <p>This guide is the one I wish I'd had. It's short, it uses rupees, and every fact in it has been checked against reliable sources.</p>
+      <p><b>Tvesha</b>, founder of Pocket Money</p>
+    </div>
+    <div>
+      <h3 style="margin-top:0">How to use it</h3>
+      <ul>
+        <li>Read one chapter at a time. Each takes about five minutes.</li>
+        <li>Do the <b>Try this</b> boxes. Learning sticks when you do something with it.</li>
+        <li>Practise with pretend money before real money. Pocket Money's practice portfolio and pocket money tracker are free.</li>
+        <li>Talk it through with a parent or guardian. You'll need them to invest anyway until you're 18.</li>
+      </ul>
+      <div class="key" style="font-size:9pt"><b>Important.</b> This guide is for education only. It isn't financial, tax or legal advice, and it never tells you what to buy. Pocket Money is not registered with SEBI as an investment adviser.</div>
+    </div>
+  </div>
+  <div class="foot"><span>The Teen's Guide to Investing</span><span>2</span></div>
+</section>
+
+<!-- 3. MONEY BASICS -->
+<section class="page">
+  <div class="chap"><span class="n">1</span>Chapter one</div>
+  <h2>Get your money in order</h2>
+  <p class="lede">Investing is what you do with money you won't need for years. So the first step isn't picking a stock. It's knowing where your money goes.</p>
+  <div class="cols">
+    <div>
+      <h3>Needs and wants</h3>
+      <p>A <mark>need</mark> is something you must have: food, school supplies, bus fare. A <mark>want</mark> is nice to have: a game skin, a third hoodie. The same thing can be both: you need shoes, but the extra ₹4,000 for a famous brand is a want.</p>
+      <h3>Make a simple budget</h3>
+      <p>A budget is a plan made <i>before</i> you spend. For pocket money, three parts are enough: <b>spend, save and share</b>. For example, from ₹1,000 a month you might plan ₹700 to spend, ₹200 to save and ₹100 for gifts or giving.</p>
+      <h3>Pay yourself first</h3>
+      <p>Move your savings aside the moment money arrives. "I'll save whatever's left at the end of the month" almost never works, because there's rarely anything left.</p>
+      <h3>Build a cushion first</h3>
+      <p>Before investing, keep some savings for surprises, like a cracked phone screen. Adults aim for three to six months of expenses. For a teen, a few months of pocket money is a good start. Investments can fall just when you need cash, so this cushion stays in a savings account.</p>
+    </div>
+    <div>
+      <div class="try">
+        <h3>Try this: my monthly money plan</h3>
+        <table>
+          <tr><th>Money in</th><th class="num">₹</th></tr>
+          <tr><td>Pocket money</td><td class="write"></td></tr>
+          <tr><td>Gifts and earnings</td><td class="write"></td></tr>
+          <tr><th>Plan</th><th class="num">₹</th></tr>
+          <tr><td>Save (pay yourself first)</td><td class="write"></td></tr>
+          <tr><td>Share or give</td><td class="write"></td></tr>
+          <tr><td>Needs</td><td class="write"></td></tr>
+          <tr><td>Wants</td><td class="write"></td></tr>
+        </table>
+        <p class="small" style="margin:0">At the end of the month, compare this plan with what really happened. The free Pocket Money tracker does the adding up for you.</p>
+      </div>
+      <div class="key"><b>Key idea.</b> Every rupee has an <b>opportunity cost</b>: whatever else you could have done with it. Spending on purpose isn't about spending less. It's about spending on what matters to you.</div>
+      <h3>The 24-hour rule</h3>
+      <p>For any want over ₹500, wait a day. If you still want it tomorrow, go ahead. Countdown timers and "only 2 left!" exist to stop you thinking. Small repeat costs add up too: ₹99 a month is ₹1,188 a year.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Chapter 1 · Get your money in order</span><span>3</span></div>
+</section>
+
+<!-- 4. WHAT INVESTING IS -->
+<section class="page">
+  <div class="chap"><span class="n">2</span>Chapter two</div>
+  <h2>What investing really is</h2>
+  <p class="lede">Investing means putting money into something you expect to grow in value over time, instead of spending it now.</p>
+  <div class="cols">
+    <div>
+      <h3>Shares: owning a slice of a business</h3>
+      <p>Companies split their ownership into millions of tiny pieces called <mark>shares</mark>. Buy one and you own a very small part of the business. If the business grows and earns more, your slice usually becomes worth more.</p>
+      <p>Shares are bought and sold on <mark>stock exchanges</mark>. In India the two main ones are the National Stock Exchange (NSE) and BSE. In the US they're the NYSE and Nasdaq.</p>
+      <h3>Two ways to make money</h3>
+      <ol>
+        <li><b>Capital gains:</b> selling for more than you paid.</li>
+        <li><b>Dividends:</b> some companies pay shareholders part of their profits.</li>
+      </ol>
+      <p>You lose money if you sell for less than you paid. Nothing guarantees a share will go up.</p>
+      <h3>Why prices move</h3>
+      <p>A share's price is set by <b>supply and demand</b>. When people expect a company to earn more in the future, more want to buy and the price rises. Bad news does the opposite.</p>
+    </div>
+    <div>
+      <h3>The main places to put money</h3>
+      <table>
+        <tr><th>Option</th><th>What it is</th><th>Risk</th></tr>
+        <tr><td><b>Savings account</b></td><td>Bank account that pays a little interest</td><td>Very low</td></tr>
+        <tr><td><b>Fixed deposit (FD)</b></td><td>Money locked with a bank for a set time at a fixed rate</td><td>Very low</td></tr>
+        <tr><td><b>Bond</b></td><td>A loan to a government or company that pays interest</td><td>Low to medium</td></tr>
+        <tr><td><b>Mutual fund</b></td><td>Many people's money pooled and invested by professionals</td><td>Depends on what it holds</td></tr>
+        <tr><td><b>Index fund / ETF</b></td><td>A fund that copies an index like the Nifty 50, usually with low fees</td><td>Medium</td></tr>
+        <tr><td><b>Single shares</b></td><td>Owning part of one company</td><td>Medium to high</td></tr>
+        <tr><td><b>Crypto</b></td><td>Digital tokens, most with no business or profits behind them</td><td>Very high</td></tr>
+      </table>
+      <div class="key"><b>Key idea.</b> When you buy a share, you're buying part of a real business, not a lottery ticket. Over the long run, share prices tend to follow how well the business does.</div>
+      <div class="try"><h3>Try this</h3><p style="margin:0">Pick three brands you use every week. Which company owns each one, and is it listed on a stock exchange? Search them on Pocket Money's Research page.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Chapter 2 · What investing really is</span><span>4</span></div>
+</section>
+
+<!-- 5. RISK -->
+<section class="page">
+  <div class="chap"><span class="n">3</span>Chapter three</div>
+  <h2>Risk, return and the bumpy ride</h2>
+  <p class="lede"><b>Return</b> is how much you gain or lose. <b>Risk</b> is the chance you get less than you hoped, or lose money. You can't have high possible returns without accepting more risk.</p>
+  <h3>The risk ladder</h3>
+  <div class="ladder">
+    <div style="height:16mm;background:#138A55">Savings account</div>
+    <div style="height:24mm;background:#3C8E6B">Fixed deposit</div>
+    <div style="height:34mm;background:#2F5BEA">Broad index fund</div>
+    <div style="height:46mm;background:#B5651D">One company's shares</div>
+    <div style="height:58mm;background:#C8372D">Crypto, startups, "hot tips"</div>
+  </div>
+  <div class="ladder-cap"><span>Lower risk, lower possible return</span><span>Higher risk, higher possible return (and bigger possible losses)</span></div>
+  <div class="cols" style="margin-top:4mm">
+    <div>
+      <h3>Volatility: how bumpy the ride is</h3>
+      <p><mark>Volatility</mark> is how much and how fast a price swings. A steady company might move a few percent in a month. A volatile one can jump 15% in a week and drop 20% the next.</p>
+      <p>Volatility isn't the same as losing money. A bumpy investment can still end up higher after many years. The danger is <b>having to sell at a bad moment</b>, because you need the cash or because you panic.</p>
+      <h3>Match the investment to the time</h3>
+      <table>
+        <tr><th>When you need the money</th><th>Where it belongs</th></tr>
+        <tr><td>Within a year</td><td>Savings account</td></tr>
+        <tr><td>1–3 years</td><td>Savings or fixed deposits</td></tr>
+        <tr><td>5+ years</td><td>Investing can make sense</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="warn">
+        <h3>The golden warning sign</h3>
+        <p style="margin:0">Anyone promising <b>high returns with no risk</b>, or "guaranteed" profits, is either mistaken or running a scam. Urgency ("only today!", "join before it's too late") is the second warning sign. If you see both, walk away.</p>
+      </div>
+      <h3>Markets fall, and recover</h3>
+      <p>Broad stock markets have historically risen over long periods, but with painful drops along the way. In early 2020, during the first COVID-19 lockdowns, markets around the world fell by around a third in a few weeks, then recovered over the following months. People who sold in panic locked in their losses. People who held on, or kept investing, did far better.</p>
+      <div class="key"><b>Key idea.</b> Decide how much risk you can live with <i>before</i> you invest. A good test: would you be OK if this investment fell 30% next year and you couldn't sell for a while?</div>
+    </div>
+  </div>
+  <div class="foot"><span>Chapter 3 · Risk, return and the bumpy ride</span><span>5</span></div>
+</section>
+
+<!-- 6. COMPOUNDING -->
+<section class="page">
+  <div class="chap"><span class="n">4</span>Chapter four</div>
+  <h2>Compounding: your unfair advantage</h2>
+  <p class="lede"><mark>Compound growth</mark> is when your gains start earning gains of their own. It starts slowly and then speeds up, and teenagers have more years for it to work than anyone.</p>
+  <div class="cols">
+    <div>
+      <h3>How it works</h3>
+      <p>Invest ₹1,000 at 7% a year. After one year you have ₹1,070. In year two you earn 7% on ₹1,070, not ₹1,000. After 10 years you'd have about ₹1,967, almost double, without adding a rupee.</p>
+      <h3>The rule of 72</h3>
+      <p>Divide 72 by the yearly return to estimate how many years it takes to <b>double</b>:</p>
+      <table>
+        <tr><th>Yearly return</th><th class="num">Years to double</th></tr>
+        <tr><td>3% (a savings account)</td><td class="num">about 24</td></tr>
+        <tr><td>7%</td><td class="num">about 10</td></tr>
+        <tr><td>12%</td><td class="num">about 6</td></tr>
+      </table>
+      <h3>Fees eat compounding</h3>
+      <p>Funds charge a yearly fee called the <mark>expense ratio</mark>. It sounds tiny, but it's taken every year. Imagine ₹1,00,000 invested for 30 years in a market that grows 10% a year:</p>
+      <table>
+        <tr><th>Yearly fee</th><th class="num">After 30 years</th></tr>
+        <tr><td>0.2% (a low-cost index fund)</td><td class="num">₹16.5 lakh</td></tr>
+        <tr><td>1.5%</td><td class="num">₹11.6 lakh</td></tr>
+      </table>
+      <p class="small">An example to show the effect, not a prediction. A small fee difference costs about ₹5 lakh here.</p>
+    </div>
+    <div>
+      <h3>Why starting early wins</h3>
+      <p>Three people each invest ₹1,000 a month until they're 60, earning 7% a year on average:</p>
+      <svg viewBox="0 0 300 175" width="100%" style="display:block;margin:2mm 0">
+        <line x1="60" y1="150" x2="295" y2="150" stroke="#14213D" stroke-width="1"/>
+        <g font-family="Atk" font-size="9" fill="#56627A">
+          <rect x="70" y="149" width="50" height="0" />
+          <rect x="70" y="18" width="50" height="132" fill="#2F5BEA" rx="2"/><rect x="70" y="131.3" width="50" height="18.7" fill="#D5DCE8"/>
+          <rect x="150" y="87.3" width="50" height="62.7" fill="#2F5BEA" rx="2"/><rect x="150" y="135.5" width="50" height="14.5" fill="#D5DCE8"/>
+          <rect x="230" y="121.8" width="50" height="28.2" fill="#2F5BEA" rx="2"/><rect x="230" y="139.6" width="50" height="10.4" fill="#D5DCE8"/>
+          <text x="95" y="13" text-anchor="middle" font-weight="700" fill="#14213D">₹38.1 lakh</text>
+          <text x="175" y="82" text-anchor="middle" font-weight="700" fill="#14213D">₹18.1 lakh</text>
+          <text x="255" y="116" text-anchor="middle" font-weight="700" fill="#14213D">₹8.1 lakh</text>
+          <text x="95" y="163" text-anchor="middle">Starts at 15</text><text x="175" y="163" text-anchor="middle">Starts at 25</text><text x="255" y="163" text-anchor="middle">Starts at 35</text>
+          <text x="0" y="40" fill="#2F5BEA" font-weight="700">Growth</text><text x="0" y="146" fill="#56627A" font-weight="700">Paid in</text>
+        </g>
+      </svg>
+      <table>
+        <tr><th>Starts at</th><th class="num">Puts in</th><th class="num">Has at 60</th></tr>
+        <tr><td>15</td><td class="num">₹5.4 lakh</td><td class="num"><b>₹38.1 lakh</b></td></tr>
+        <tr><td>25</td><td class="num">₹4.2 lakh</td><td class="num">₹18.1 lakh</td></tr>
+        <tr><td>35</td><td class="num">₹3.0 lakh</td><td class="num">₹8.1 lakh</td></tr>
+      </table>
+      <p class="small">Monthly compounding at 7% a year. Real returns vary a lot from year to year, can be negative, and aren't guaranteed. Inflation also means money buys less in the future.</p>
+      <div class="key"><b>Key idea.</b> The person who starts at 15 puts in only ₹1.2 lakh more than the one who starts at 25, but ends up with more than twice as much. Time does the heavy lifting.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Chapter 4 · Compounding</span><span>6</span></div>
+</section>
+
+<!-- 7. DIVERSIFICATION -->
+<section class="page">
+  <div class="chap"><span class="n">5</span>Chapter five</div>
+  <h2>Don't put all your eggs in one basket</h2>
+  <p class="lede"><mark>Diversification</mark> means spreading your money across many investments, so one bad result can't wipe you out.</p>
+  <div class="cols">
+    <div>
+      <h3>Why it works</h3>
+      <p>Put everything into one company and a single scandal, failed product or lawsuit could halve your money overnight. If that company is one of 50 you own, the same problem barely dents your total.</p>
+      <p>Spread across <b>industries</b> too. Five car companies aren't diversified: they all suffer if car sales slump. Owning banks, technology, food, healthcare and energy companies is much safer.</p>
+      <h3>Index funds: diversification in one step</h3>
+      <p>An <mark>index</mark> is a list of companies used to measure a market:</p>
+      <ul>
+        <li><b>Nifty 50:</b> 50 large companies listed on India's NSE</li>
+        <li><b>Sensex:</b> 30 large companies on BSE</li>
+        <li><b>S&amp;P 500:</b> 500 large US companies</li>
+      </ul>
+      <p>An <b>index fund</b> or <b>ETF</b> simply buys every company in an index. One purchase gives you a slice of all of them, usually with low fees because nobody has to pick stocks. Many professional fund managers fail to beat their index over the long run, which is why index funds are popular with beginners and experts alike.</p>
+    </div>
+    <div>
+      <h3>Investing a little every month</h3>
+      <p>In India, a <mark>SIP</mark> (systematic investment plan) puts a fixed amount into a mutual fund every month, automatically. It builds the habit, and it takes away the stress of guessing the "right time".</p>
+      <p>When prices are low, your fixed amount buys more units. When prices are high, it buys fewer. Over time this evens out what you pay, which is often called <b>rupee-cost averaging</b>.</p>
+      <table>
+        <tr><th>₹500 a month for 10 years at 7%</th><th class="num">₹</th></tr>
+        <tr><td>Total you put in</td><td class="num">60,000</td></tr>
+        <tr><td>Approximate value after 10 years</td><td class="num">87,000</td></tr>
+      </table>
+      <p class="small">Illustration only. Returns aren't guaranteed and can be negative.</p>
+      <div class="key"><b>Key idea.</b> Diversification lowers the risk of any <i>single</i> company hurting you. It can't remove the risk of the whole market falling, which is why time and patience still matter.</div>
+      <div class="try"><h3>Try this</h3><p style="margin:0">In Pocket Money's practice portfolio, put all your pretend money into one company and skip ahead a year. Then start over, spread it across five industries plus the index fund, and compare the rides.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Chapter 5 · Diversification</span><span>7</span></div>
+</section>
+
+<!-- 8. RESEARCH -->
+<section class="page">
+  <div class="chap"><span class="n">6</span>Chapter six</div>
+  <h2>How to research a company</h2>
+  <p class="lede">You don't need to be an expert. Before buying any share, answer five questions. If you can't, you're not ready to buy it.</p>
+  <div class="cols">
+    <div>
+      <h3>1. What does it actually do?</h3>
+      <p>Explain how the company makes money in two sentences, as if to a friend. If you can't, you don't understand it well enough yet.</p>
+      <h3>2. Is it growing?</h3>
+      <p><mark>Revenue</mark> is all the money customers paid the company in a year. Look at four or five years. Is it rising steadily, flat, or shrinking?</p>
+      <h3>3. Is it making a profit?</h3>
+      <p><mark>Profit</mark> (or net income) is what's left after every cost. <b>Profit margin</b> = profit ÷ revenue. A company with ₹100 crore revenue and ₹15 crore profit has a 15% margin. Young companies often make losses while they grow, which is riskier.</p>
+      <h3>4. How bumpy is the share price?</h3>
+      <p>Look at the price over five years. What was its biggest fall? Could you have held on through it?</p>
+      <h3>5. What could go wrong?</h3>
+      <p>Every industry has risks: competition, new technology, government rules, changing tastes. List three for your company. Its <b>annual report</b> has a section on risks.</p>
+    </div>
+    <div>
+      <h3>Practice example</h3>
+      <p class="small" style="margin-top:-1mm">A made-up company from Pocket Money's practice market.</p>
+      <div class="box">
+        <p><b>Voltway Motors</b> makes electric cars.</p>
+        <table>
+          <tr><th>Year</th><th class="num">Revenue</th><th class="num">Profit</th></tr>
+          <tr><td>3 years ago</td><td class="num">₹180 cr</td><td class="num" style="color:#C8372D">−₹320 cr</td></tr>
+          <tr><td>2 years ago</td><td class="num">₹420 cr</td><td class="num" style="color:#C8372D">−₹280 cr</td></tr>
+          <tr><td>Last year</td><td class="num">₹910 cr</td><td class="num" style="color:#C8372D">−₹150 cr</td></tr>
+          <tr><td>This year</td><td class="num">₹1,600 cr</td><td class="num" style="color:#C8372D">−₹60 cr</td></tr>
+        </table>
+        <p style="margin:0"><b>What do you notice?</b> Revenue is growing fast, almost doubling each year. It's still losing money, but the losses are shrinking. A high-growth, high-risk company: it could become very valuable, or run out of money before it turns profitable.</p>
+      </div>
+      <h3>Where to find real information</h3>
+      <ul>
+        <li>The company's own <b>annual report</b> and investor presentations</li>
+        <li>NSE and BSE websites, for Indian company filings</li>
+        <li>Pocket Money's Research page: price history, revenue and profit for 8,800+ companies</li>
+      </ul>
+      <div class="key"><b>Key idea.</b> A great company isn't automatically a great investment. If everyone already loves it, its share price may already reflect all that good news.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Chapter 6 · How to research a company</span><span>8</span></div>
+</section>
+
+<!-- 9. INDIA + SAFETY -->
+<section class="page">
+  <div class="chap"><span class="n">7</span>Chapter seven</div>
+  <h2>Investing as a teen in India, safely</h2>
+  <p class="lede">You can start learning and saving at any age. To invest real money before you're 18, you'll need a parent or guardian. Here's what the rules allow.</p>
+  <div class="cols">
+    <div>
+      <h3>Bank accounts</h3>
+      <p>A parent or guardian can open a savings account for a child of any age. Under RBI rules from 2025, children aged 10 and over may also open and run their own savings account, within limits set by the bank. These accounts can never go below zero.</p>
+      <h3>Shares: a minor demat account</h3>
+      <p>Shares are held in a <b>demat account</b>. A minor can have one, but a parent or guardian opens and runs it until the child turns 18. Minors can't do intraday trading, futures and options, or margin trading. That's a good thing, because those are where beginners lose money fastest.</p>
+      <h3>Mutual funds</h3>
+      <p>Mutual funds can be bought in a minor's name through a guardian. Since June 2023, SEBI allows payments from the minor's own bank account, a parent's or guardian's account, or a joint account. Money from selling always goes to the minor's own bank account.</p>
+      <h3>A word on tax</h3>
+      <p>In India, income from investments in a minor's name, like interest or gains, is usually added to a parent's income for tax. Money a teen earns from their own work or skill is treated separately. Ask your parent to check with a tax adviser.</p>
+    </div>
+    <div>
+      <div class="warn">
+        <h3>Red flags: walk away if you see these</h3>
+        <ul class="check" style="margin:0">
+          <li>"Guaranteed" or "assured" returns</li>
+          <li>Pressure to act fast, or "secret" tips in a Telegram or WhatsApp group</li>
+          <li>Anyone asking for your OTP, UPI PIN or passwords</li>
+          <li>Someone else offering to "manage" your money or account for a share of profits</li>
+          <li>Screenshots of huge profits (easy to fake, and they never show the losses)</li>
+          <li>Apps or websites you can't find on the official app store or a regulator's list</li>
+        </ul>
+      </div>
+      <h3>Finfluencers: who should you trust?</h3>
+      <p>Anyone can post about money online. In India, people who give paid investment advice must be registered with SEBI as an <b>investment adviser</b> or <b>research analyst</b>. You can check names on SEBI's website. Ask two questions about any money video: <i>how do they make money from this?</i> and <i>what aren't they telling me?</i></p>
+      <h3>If something goes wrong</h3>
+      <p>Tell a parent or trusted adult straight away. Call your bank using the number on its official app or card, and report online financial fraud on the national cybercrime helpline, <b>1930</b>, or at cybercrime.gov.in.</p>
+      <div class="key"><b>Key idea.</b> The safest first investment is in yourself: learning how money works. Real money can wait until you understand what you're buying.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Chapter 7 · Investing as a teen in India</span><span>9</span></div>
+</section>
+
+<!-- 10. PLAN + GLOSSARY -->
+<section class="page">
+  <div class="chap"><span class="n">8</span>Chapter eight</div>
+  <h2>Your first-year plan</h2>
+  <div class="cols">
+    <div>
+      <ul class="check">
+        <li><b>Month 1:</b> Track every rupee you get and spend. Tag each purchase as a need or a want.</li>
+        <li><b>Month 2:</b> Make a spend, save, share budget. Start paying yourself first, even if it's only 10%.</li>
+        <li><b>Month 3:</b> Set one saving goal with a price and a date. Work out the weekly amount.</li>
+        <li><b>Months 4–5:</b> Build a small emergency cushion in a savings account.</li>
+        <li><b>Month 6:</b> Run a practice portfolio with pretend money. Try one company, then a diversified mix.</li>
+        <li><b>Months 7–8:</b> Research three real companies using the five questions in Chapter 6.</li>
+        <li><b>Month 9:</b> Learn what an index fund is in your country. Compare two by their fees.</li>
+        <li><b>Months 10–12:</b> Sit down with a parent or guardian. If you both agree, consider starting a small monthly SIP in a low-cost index fund, in your name and run by them.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Glossary</h3>
+      <div class="gloss">
+        <p><b>Annual report:</b> a company's yearly report on its business and finances.</p>
+        <p><b>Compounding:</b> earning returns on your past returns.</p>
+        <p><b>Demat account:</b> an account that holds your shares electronically.</p>
+        <p><b>Dividend:</b> part of a company's profit paid to shareholders.</p>
+        <p><b>Diversification:</b> spreading money across many investments.</p>
+        <p><b>ETF:</b> a fund traded on a stock exchange like a share.</p>
+        <p><b>Expense ratio:</b> a fund's yearly fee, as a percentage.</p>
+        <p><b>Index fund:</b> a fund that copies a market index.</p>
+        <p><b>Inflation:</b> prices rising over time, so money buys less.</p>
+        <p><b>Profit margin:</b> profit divided by revenue.</p>
+        <p><b>Revenue:</b> all the money customers paid a company.</p>
+        <p><b>SEBI:</b> the Securities and Exchange Board of India, the market regulator.</p>
+        <p><b>SIP:</b> investing a fixed amount every month.</p>
+        <p><b>Volatility:</b> how much a price swings up and down.</p>
+      </div>
+    </div>
+  </div>
+  <div class="box" style="background:var(--ink);color:#fff;border:0;margin-top:5mm;display:flex;gap:5mm;align-items:center">
+    <svg width="46" height="46" viewBox="0 0 32 32" style="flex:none"><circle cx="16" cy="16" r="15" fill="#E0B21E"/><circle cx="16" cy="15" r="14" fill="#FFD84A"/><path d="M10 19 L14 14.5 L17 16.5 L22 10.5" fill="none" stroke="#14213D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 10.5 H22 V14" fill="none" stroke="#14213D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><b style="font-family:Bric;font-size:13pt">Practise for free with Pocket Money</b><br><span style="color:#C9D3EA">Lessons, a pocket money tracker, a practice portfolio with pretend money, and research on thousands of real companies.<!--SITE--></span></div>
+  </div>
+  <p class="small" style="margin-top:5mm"><b>Sources checked for this edition (October 2026):</b> RBI, revised directions on deposit accounts of minors (April 2025); SEBI circular on mutual fund investments in the name of a minor (May 2023, effective 15 June 2023); SEBI rules on registered investment advisers and research analysts; Income-tax Act, 2025, on clubbing of a minor's income. Examples use simple assumptions and are not predictions.</p>
+  <p class="small"><b>Disclaimer.</b> This guide is for education only. It is not financial, investment, tax or legal advice, and it does not recommend buying or selling any investment. Investments can fall in value. Talk to a parent or guardian and, where needed, a SEBI-registered adviser before investing. Pocket Money is not registered with SEBI.</p>
+  <p class="small">© 2026 Pocket Money. All rights reserved. This copy is for your personal use. Please don't share or resell it; point friends to Pocket Money instead.</p>
+  <div class="foot"><span>Chapter 8 · Your first-year plan</span><span>10</span></div>
+</section>
+
+</body>
+</html>
