@@ -8,7 +8,7 @@ function barList(rows){
   var top = Math.max.apply(null, rows.map(function(r){ return r.n; })) || 1;
   return '<div class="list-bars">'+rows.map(function(r){ return '<div class="cat-row"><span>'+esc(r.label)+'</span><div class="cat-bar"><div style="width:'+(r.n/top*100).toFixed(1)+'%"></div></div><span class="amt">'+r.n.toLocaleString()+'</span></div>'; }).join("")+'</div>';
 }
-var PAGE_NAMES = {home:"Home",learn:"Lessons",money:"My money",portfolio:"Portfolio",research:"Research",quiz:"Quiz",guide:"Cheat sheet",about:"About",contact:"Contact",account:"Account",admin:"Admin",privacy:"Privacy",terms:"Terms",cookies:"Cookies",disclaimer:"Disclaimer"};
+var PAGE_NAMES = {home:"Home",learn:"Lessons",money:"My money",portfolio:"Portfolio",research:"Research",quiz:"Quiz",guide:"Cheat sheet",about:"About",contact:"Contact",account:"Account",admin:"Admin",privacy:"Privacy","guide-download":"Guide downloads",terms:"Terms",cookies:"Cookies",disclaimer:"Disclaimer"};
 function renderAdmin(){
   var host = $("admin");
   document.querySelectorAll("[data-atab]").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.atab === adminTab); });
@@ -33,6 +33,7 @@ function renderAdmin(){
     var lessons = Object.keys(d.lessonCounts).sort().map(function(k){ return {label:lessonTitle(k), n:d.lessonCounts[k]}; });
     host.innerHTML = '<div class="card" style="margin-bottom:16px"><h3>Quiz: before vs after</h3><div class="compare"><div><div class="score">'+p(q.avgBefore)+'</div><div class="muted">Average before</div></div><div><div class="score">'+p(q.avgAfter)+'</div><div class="muted">Average after</div></div></div>'+
       '<p style="margin:0">'+q.tookBefore+' people took the starting quiz. '+q.tookBoth+' took both, and '+q.improved+' of them improved.'+(q.tookBoth ? ' Compares each person\'s first "before" score with their latest "after" score.' : '')+'</p></div>'+
+      (d.topics && d.topics.length ? '<div class="card" style="margin-bottom:16px"><h3>Topic quizzes</h3>'+barList(d.topics.map(function(t){ return {label:(t.kind==="money"?"Money basics":"Spot the scam")+" · avg "+Math.round(t.avg*100)+"%", n:t.attempts}; }))+'<p class="muted small" style="margin:0">Attempts by signed-in people.</p></div>' : '')+
       '<div class="pf-grid"><div class="card"><h3>Lessons completed</h3>'+barList(lessons)+'</div><div class="stack">'+
       '<div class="card"><h3>Tools used</h3>'+barList([{label:"Money tracker", n:d.tools.moneyUsers},{label:"Saving goals", n:d.tools.goalUsers},{label:"Practice portfolio", n:d.tools.portfolioUsers}])+'<p class="muted small" style="margin:0">Signed-in people only.</p></div>'+
       '<div class="card"><h3>Feedback</h3><p><b>'+(d.feedback.avg ? d.feedback.avg.toFixed(1)+" out of 5" : "No ratings yet")+'</b> from '+d.feedback.count+' rating'+(d.feedback.count===1?"":"s")+'.</p>'+
@@ -62,6 +63,18 @@ function renderAdmin(){
         '<div class="body">'+esc(m.body)+'</div><div class="row"><a class="btn small" href="mailto:'+esc(m.email)+'?subject='+encodeURIComponent("Re: your message to Pocket Money")+'">Reply to '+esc(m.email)+'</a>'+
         '<button class="btn alt small" data-handled="'+m.id+'" data-val="'+(m.handled?0:1)+'">'+(m.handled?"Mark as not done":"Mark as done")+'</button></div></li>'; }).join("")+'</ul>');
     host.onclick = function(e){ var b = e.target.closest("[data-handled]"); if(!b) return; api("POST","/api/admin/messages/"+b.dataset.handled,{handled:b.dataset.val==="1"}).then(renderAdmin); };
+  }).catch(fail);
+  else if(adminTab === "setup") api("GET","/api/admin/health").then(function(h){
+    var row = function(ok, label, detail){ return '<li style="margin-bottom:10px"><b class="'+(ok?"up":"down")+'">'+(ok?"✓":"✗")+'</b> <b>'+esc(label)+'</b><br><span class="muted small">'+detail+'</span></li>'; };
+    host.innerHTML = '<div class="card" style="max-width:820px"><h3>Setup check for '+esc(h.host)+'</h3><ul style="list-style:none;padding:0;margin:12px 0 0">'+
+      row(h.database.ok, "Database connected", h.database.tables+" tables, "+h.database.users+" accounts. The database works on any address; it doesn't need a custom domain.")+
+      row(h.google.configured, "Google sign-in switched on", h.google.configured ? "In Google Cloud, this exact address must be listed under Authorised redirect URIs:<br><code>"+esc(h.google.redirectUri)+"</code><br>Your Google app must also be <b>In production</b>, or only listed test users can sign in." : "Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Cloudflare.")+
+      row(!h.onPreviewUrl, "Using the main address", h.onPreviewUrl ? "This looks like a preview address. Google sign-in only works on addresses listed in Google Cloud, so test on the main address." : "Good: share this address, not a preview link.")+
+      row(h.email.configured, "Email sign-in links", h.email.configured ? "Sending from "+esc(h.email.from) : "Optional. Needs your own domain and a Resend account (README step 5).")+
+      row(h.admins > 0, "Admins", h.admins+" admin email"+(h.admins===1?"":"s")+" set in ADMIN_EMAILS.")+
+      row(h.prices.ok, "Five-year price figures (Yahoo Finance)", h.prices.ok ? "Working. Latest weekly price: "+esc(h.prices.latest)+(h.prices.lagDays ? " (delayed "+h.prices.lagDays+" days by PRICE_LAG_DAYS)" : "")+"." : "Not working from Cloudflare right now ("+esc(h.prices.reason||"")+"). Live TradingView charts still work.")+
+      row(h.financials.ok, "Yearly revenue and profit", h.financials.ok ? "Working. Latest year in the data: "+esc(h.financials.latestYear)+"." : "Not available right now.")+
+      '</ul><p class="muted small" style="margin:0">Live share prices on company pages come from TradingView widgets in the visitor\'s browser, so they don\'t depend on this server.</p></div>';
   }).catch(fail);
   else if(adminTab === "founder"){ FOUNDER = null; FOUNDER_LOADING = null; loadFounder().then(renderFounderEditor); }
 }

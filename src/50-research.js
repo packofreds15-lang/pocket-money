@@ -82,13 +82,14 @@ function renderSearch(){
   var q = $("rs-q").value;
   if(!q.trim()){
     var wl = load("watchlist", []);
-    body.innerHTML =
+    body.innerHTML = '<div id="rs-ticker" style="max-width:860px;margin-bottom:10px"></div>'+
       (wl.length ? '<h3>Your watchlist</h3><div class="quick">'+chipsFor(wl)+'</div>' : '')+
       '<h3>Popular in the US</h3><div class="quick">'+chipsFor(IDX.popular.US)+'</div>'+
       '<h3>Popular in India</h3><div class="quick">'+chipsFor(IDX.popular.IN)+'</div>'+
       '<div class="card" style="margin-top:22px;max-width:860px"><h3>Practice market</h3><p class="muted">The made-up companies from the practice portfolio, with simple numbers to learn from.</p><div class="practice-list">'+
       CO.map(function(c){ return '<button data-practice="'+c.s+'"><b>'+esc(c.n)+'</b><small>'+esc(c.ind)+'</small></button>'; }).join("")+'</div></div>'+
-      '<p class="note">Company list: every stock on the NYSE, Nasdaq and NYSE American (from Nasdaq\'s stock screener, '+esc(fmtIsoDate(IDX.asof))+') and on India\'s NSE, with descriptions from the open-source FinanceDatabase. Being listed here or under "popular" isn\'t a recommendation.</p>';
+      '<p class="note">Live prices in the ticker come from TradingView and may be delayed by up to 15–20 minutes, as exchanges require. Company list: every stock on the NYSE, Nasdaq and NYSE American (from Nasdaq\'s stock screener, '+esc(fmtIsoDate(IDX.asof))+') and on India\'s NSE, with descriptions from the open-source FinanceDatabase. Being listed here or under "popular" isn\'t a recommendation.</p>';
+    mountTicker($("rs-ticker"));
     return;
   }
   var res = searchCompanies(q), qq = q.trim().toLowerCase(), note = ALIAS_NOTES[qq];
@@ -113,6 +114,42 @@ $("page-research").addEventListener("click", function(e){
   var c = e.target.closest("[data-co]"); if(c){ go("research", c.dataset.co); return; }
   var p = e.target.closest("[data-practice]"); if(p){ go("research", "practice-"+p.dataset.practice); }
 });
+
+/* ---------- TradingView widgets (live, exchange-delayed prices) ---------- */
+// TradingView's free widgets: https://www.tradingview.com/widget/ (keep the attribution link they add).
+var TV_EX = {"Nasdaq":"NASDAQ","NYSE":"NYSE","NYSE American":"AMEX"};
+function tvSymbol(r){
+  if(r[3] === "IN") return "BSE:" + r[1].replace(/[&-]/g, "_"); // BSE listing of the same company
+  return (TV_EX[r[4]] || "NASDAQ") + ":" + r[1];
+}
+function tvTheme(){ var t = document.documentElement.getAttribute("data-theme"); return t ? t : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); }
+function mountTV(host, kind, config, height){
+  if(!host) return;
+  host.innerHTML = "";
+  var box = document.createElement("div");
+  box.className = "tradingview-widget-container";
+  box.style.height = height + "px";
+  var inner = document.createElement("div");
+  inner.className = "tradingview-widget-container__widget";
+  inner.style.height = "calc(100% - 28px)";
+  var credit = document.createElement("div");
+  credit.className = "tradingview-widget-copyright small";
+  credit.innerHTML = '<a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank">Market data by TradingView</a>';
+  var sc = document.createElement("script");
+  sc.src = "https://s3.tradingview.com/external-embedding/embed-widget-" + kind + ".js";
+  sc.async = true;
+  sc.textContent = JSON.stringify(config);
+  box.appendChild(inner); box.appendChild(credit); box.appendChild(sc);
+  host.appendChild(box);
+}
+var TICKER = [
+  {proName:"FOREXCOM:SPXUSD", title:"S&P 500"}, {proName:"BSE:SENSEX", title:"Sensex"},
+  {proName:"NASDAQ:AAPL", title:"Apple"}, {proName:"NASDAQ:NVDA", title:"NVIDIA"}, {proName:"NASDAQ:TSLA", title:"Tesla"},
+  {proName:"BSE:RELIANCE", title:"Reliance"}, {proName:"BSE:TCS", title:"TCS"}, {proName:"FX_IDC:USDINR", title:"US$ in ₹"}
+];
+function mountTicker(host){
+  mountTV(host, "ticker-tape", {symbols:TICKER, showSymbolLogo:true, isTransparent:true, displayMode:"adaptive", colorTheme:tvTheme(), locale:"en"}, 76);
+}
 
 /* ---------- one real company ---------- */
 function weeklyStats(points){
@@ -141,11 +178,12 @@ function renderCompany(sym){
     '<div><b>'+esc(SIZE_INFO[size].label)+'</b><span>'+esc(SIZE_INFO[size].range ? SIZE_INFO[size].range+" (in US dollars)" : "Not enough data")+'</span></div>'+
     (r[9] ? '<div><b>'+esc(r[9])+'</b><span>Listed on the stock market since</span></div>' : '')+'</div>'+
     '<div class="card" id="co-about"><h3>What the company does</h3><p class="loading" style="text-align:left;padding:0">Loading…</p></div>'+
-    '<div class="co-grid"><div class="stack"><div class="card" id="co-price"><h3>Share price</h3><p class="loading">Loading…</p></div><div class="card" id="co-fin"><h3>Revenue and profit</h3><p class="loading">Loading…</p></div></div>'+
+    '<div class="card" style="margin-top:16px"><h3>Live share price</h3><div id="co-tv"></div><p class="muted small" style="margin:6px 0 0">From TradingView. Prices may be delayed by up to 15–20 minutes, as exchanges require'+(r[3]==="IN"?'; shown from the company\'s BSE listing':'')+'.</p></div>'+
+    '<div class="co-grid"><div class="stack"><div class="card" id="co-price"><h3>Five years in numbers</h3><p class="loading">Loading…</p></div><div class="card" id="co-fin"><h3>Revenue and profit</h3><p class="loading">Loading…</p></div></div>'+
     '<div class="stack"><div class="card" id="co-notes"><h3>What to notice</h3><ul class="risks" id="co-notes-list"></ul></div>'+
     '<div class="card"><h3>Common risks in this sector</h3><ul class="risks">'+(SECTOR_RISKS[sector]||["Every business faces competition, changing customer tastes and economic slowdowns"]).map(function(x){ return "<li>"+esc(x)+"</li>"; }).join("")+'</ul></div>'+
     '<div class="tip" style="margin:0"><b>Questions to ask.</b> Could you explain what this company does to a friend? Is its revenue growing? Is it making a profit? Would you be OK if the share price fell 30% next year?</div></div></div>'+
-    '<p class="note">Prices and financial figures come from Yahoo Finance and are delayed at least 30 days. Descriptions come from FinanceDatabase and may be out of date: check the company\'s own annual report. This is for learning, not a recommendation.</p>';
+    '<p class="note">Live prices come from TradingView. Five-year figures and yearly financials come from Yahoo Finance. Descriptions come from FinanceDatabase and may be out of date: check the company\'s own annual report. This is for learning, not a recommendation.</p>';
   $("co-star").onclick = function(){
     var w = load("watchlist", []), i = w.indexOf(sym);
     if(i >= 0) w.splice(i,1); else w.unshift(sym);
@@ -167,30 +205,33 @@ function renderCompany(sym){
     var site = d && d.w && /^https?:\/\//.test(d.w) ? ' <a href="'+esc(d.w)+'" target="_blank" rel="noopener noreferrer">Company website</a>' : "";
     $("co-about").innerHTML = '<h3>What the company does</h3>'+(d && d.d ? '<p>'+esc(d.d)+'</p>' : '<p class="muted">We don\'t have a description for this company yet.</p>')+where+(site?'<p style="margin:6px 0 0">'+site+'</p>':'');
   });
+  mountTV($("co-tv"), "symbol-overview", {symbols:[[r[2].replace(/ \(.*\)$/,""), tvSymbol(r) + "|12M"]], chartOnly:false, width:"100%", height:"100%", autosize:true,
+    locale:"en", colorTheme:tvTheme(), isTransparent:true, showVolume:false, chartType:"area", scalePosition:"right", scaleMode:"Normal",
+    dateRanges:["1d|1","1m|30","12m|1D","60m|1W","all|1M"], hideDateRanges:false, lineWidth:2}, 420);
   if(API.ok) api("POST","/api/track/company",{symbol:sym}).catch(function(){});
   if(!API.ok){
     var off = '<p class="muted">Price charts and financial figures load on the live Pocket Money site.</p>';
-    $("co-price").innerHTML = '<h3>Share price</h3>'+off; $("co-fin").innerHTML = '<h3>Revenue and profit</h3>'+off; return;
+    $("co-price").innerHTML = '<h3>Five years in numbers</h3>'+off; $("co-fin").innerHTML = '<h3>Revenue and profit</h3>'+off; return;
   }
   fetch("/api/stock/"+encodeURIComponent(sym)+"/prices").then(function(x){ return x.json(); }).then(function(p){
     if(currentArg !== sym) return;
-    if(!p.ok){ $("co-price").innerHTML = '<h3>Share price</h3><p class="muted">Price history isn\'t available for this company right now.</p>'; return; }
+    if(!p.ok){ $("co-price").innerHTML = '<h3>Five years in numbers</h3><p class="muted">Our five-year figures aren\'t available for this company right now. The live chart above still works.</p>'; return; }
     var st = weeklyStats(p.points), f = priceFmt(p.currency), pts = p.points;
     var yrLabel = function(t){ return new Date(t*1000).toLocaleDateString("en-GB",{month:"short",year:"numeric"}); };
-    $("co-price").innerHTML = '<h3>Share price</h3>'+
+    $("co-price").innerHTML = '<h3>Five years in numbers</h3>'+
       lineChart([{d:pts.map(function(x){return x[1];}),c:"var(--blue)"}],{h:220,fmt:f,xlabels:[{i:0,t:yrLabel(pts[0][0])},{i:pts.length-1,t:yrLabel(pts[pts.length-1][0])}],label:"Share price over "+Math.round(st.years)+" years"})+
       '<div class="facts"><div><b>'+esc(f(st.last))+'</b><span>Price on '+esc(fmtIsoDate(p.asOf))+'</span></div>'+
       (st.y1!=null?'<div><b class="'+cls(st.y1)+'">'+pct(st.y1)+'</b><span>Change over 1 year</span></div>':'')+
       '<div><b class="'+cls(st.all)+'">'+pct(st.all,0)+'</b><span>Change over '+Math.max(1,Math.round(st.years))+' years</span></div>'+
       '<div><b><span class="pill '+(st.volBand==="Low"?"low":st.volBand==="High"?"high":"")+'">'+st.volBand+'</span></b><span>Volatility ('+(st.vol*100).toFixed(0)+'% yearly swing)</span></div>'+
       '<div><b class="down">'+pct(st.drawdown,0)+'</b><span>Biggest fall from a high</span></div></div>'+
-      '<p class="muted small" style="margin:0">Delayed '+p.lagDays+' days. Adjusted for dividends and share splits.</p>';
+      '<p class="muted small" style="margin:0">'+(p.lagDays ? 'Delayed '+p.lagDays+' days. ' : 'Weekly closing prices. ')+'Adjusted for dividends and share splits.</p>';
     var more = [];
     if(st.volBand === "High") more.push("Its share price has been very bumpy: a yearly swing of about "+(st.vol*100).toFixed(0)+"%. Expect big ups and downs.");
     if(st.volBand === "Low") more.push("Its share price has been fairly steady compared with most companies.");
     if(st.drawdown < -0.5) more.push("At one point its shares fell "+Math.round(-st.drawdown*100)+"% from a high. Could you have held on through that?");
     addNotes(more);
-  }).catch(function(){ $("co-price").innerHTML = '<h3>Share price</h3><p class="muted">Price history couldn\'t load. Try again later.</p>'; });
+  }).catch(function(){ $("co-price").innerHTML = '<h3>Five years in numbers</h3><p class="muted">Price history couldn\'t load. Try again later.</p>'; });
   fetch("/api/stock/"+encodeURIComponent(sym)+"/financials").then(function(x){ return x.json(); }).then(function(fd){
     if(currentArg !== sym) return;
     if(!fd.ok){ $("co-fin").innerHTML = '<h3>Revenue and profit</h3><p class="muted">Yearly figures aren\'t available for this company. You can find them in its annual report.</p>'; return; }

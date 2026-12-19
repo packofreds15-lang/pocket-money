@@ -81,6 +81,7 @@
     </div>
   </div>
 
+  <div id="home-ticker" style="margin:-10px 0 26px"></div>
   <h2>What's inside</h2>
   <div class="features">
     <button class="feature" data-go="learn"><h3>Money basics</h3><p>Eight lessons on needs and wants, budgets, saving goals, smart spending, UPI safety and borrowing.</p></button>
@@ -88,18 +89,19 @@
     <button class="feature" data-go="learn" data-track="invest"><h3>Investing lessons</h3><p>Stocks, risk, diversification, volatility and compound growth, each with a quick check.</p></button>
     <button class="feature" data-go="portfolio"><h3>Practice portfolio</h3><p>Buy and sell with pretend money, skip ahead in time, and compare yourself with an index fund.</p></button>
     <button class="feature" data-go="research"><h3>Company research</h3><p>Search 8,800+ real companies in the US and India, from Tesla and IBM to Reliance and TCS.</p></button>
-    <button class="feature" data-go="quiz"><h3>Before and after quiz</h3><p>Take it now and again when you finish to see how much you've learned.</p></button>
+    <button class="feature" data-go="quiz"><h3>Three quizzes</h3><p>A before-and-after quiz to see how much you've learned, plus quizzes on money basics and spotting scams.</p></button>
+    <a class="feature" href="guide/teens-guide-to-investing.pdf" download data-guide style="text-decoration:none"><h3>Free guide (PDF)</h3><p>The Teen's Guide to Investing: 10 pages on budgeting, risk, compounding, index funds and staying safe.</p></a>
   </div>
   <div class="band" id="home-account-band">
     <div><h3 style="margin:0 0 4px">Keep your progress everywhere</h3><p>Create a free account to save your lessons, money tracker and portfolio across your phone and laptop.</p></div>
     <button class="btn" data-open-login="signup">Create a free account</button>
   </div>
-  <p class="note">Pocket Money is for learning only and is not financial advice. The companies in the practice portfolio are made up and their prices are simulated. Real-company prices are shown with a 30‑day delay. The 7% growth figure in the calculator is a common long‑run assumption for a broad stock market, not a promise: real returns change every year and can be negative.</p>
+  <p class="note">Pocket Money is for learning only and is not financial advice. The companies in the practice portfolio are made up and their prices are simulated. Real-company prices come from TradingView and may be delayed by a few minutes. The 7% growth figure in the calculator is a common long‑run assumption for a broad stock market, not a promise: real returns change every year and can be negative.</p>
 </section>
 
 <!-- LEARN -->
 <section class="page" id="page-learn">
-  <div class="page-head"><h2>Lessons</h2><p>About five minutes each. Start with money basics, then move on to investing. Short on time? Read the <a href="#guide" data-go="guide">cheat sheet</a>.</p></div>
+  <div class="page-head"><h2>Lessons</h2><p>About five minutes each. Start with money basics, then move on to investing. Short on time? Read the <a href="#guide" data-go="guide">cheat sheet</a> or <a href="guide/teens-guide-to-investing.pdf" download data-guide>download the free guide (PDF)</a>.</p></div>
   <div class="track-tabs" role="group" aria-label="Lesson track">
     <button data-track-btn="money" aria-pressed="true">Money basics</button><button data-track-btn="invest" aria-pressed="false">Investing</button>
   </div>
@@ -246,6 +248,7 @@
 <!-- QUIZ -->
 <section class="page" id="page-quiz">
   <div class="page-head"><h2>Check what you know</h2><p id="quiz-intro"></p></div>
+  <div class="filters" id="quiz-pick" role="group" aria-label="Choose a quiz"></div>
   <div id="quiz-results"></div>
   <div id="quiz" style="max-width:760px"></div>
   <div id="quiz-feedback" style="max-width:760px"></div>
@@ -254,6 +257,7 @@
 <!-- CHEAT SHEET -->
 <section class="page" id="page-guide">
   <div class="page-head"><h2>Cheat sheet</h2><p>The ideas worth remembering if you forget everything else.</p></div>
+  <div class="band" style="margin:0 0 26px"><div><h3 style="margin:0 0 4px">The Teen's Guide to Investing</h3><p>Our free 10-page guide: budgeting, risk, compounding, index funds, researching companies and avoiding scams. PDF, 0.4 MB.</p></div><a class="btn" href="guide/teens-guide-to-investing.pdf" download data-guide>Download the guide</a></div>
   <h3>Money</h3>
   <ol class="tips" style="margin-bottom:28px">
     <li><div><b>Know where your money goes.</b>Writing down what you spend for just one month usually shows you something surprising.</div></li>
@@ -322,6 +326,7 @@
     <button class="chip" data-atab="users" aria-pressed="false">Users</button>
     <button class="chip" data-atab="messages" aria-pressed="false">Messages</button>
     <button class="chip" data-atab="founder" aria-pressed="false">Founder page</button>
+    <button class="chip" data-atab="setup" aria-pressed="false">Setup check</button>
   </div>
   <div id="admin"></div>
 </section>
@@ -375,6 +380,7 @@
       <li><b>Cloudflare</b>: hosting and our database.</li>
       <li><b>Google</b>: only if you choose "Continue with Google".</li>
       <li><b>Resend</b>: sends sign-in emails and passes contact-form messages to us.</li>
+      <li><b>TradingView</b>: shows the live share-price charts and ticker. When those load, your browser connects to TradingView, which sees your IP address and may set its own cookies, under TradingView's privacy policy. We don't send TradingView any of your account information.</li>
     </ul>
     <p>These providers may store information on servers outside your country, including in the United States. Where the GDPR applies, they protect it using approved safeguards such as standard contractual clauses.</p>
 
@@ -424,7 +430,7 @@
     <h3>Using the site fairly</h3>
     <p>Don't try to break, overload or get unauthorised access to the site; don't use it to send spam or harmful content; and don't copy large parts of it to republish elsewhere.</p>
     <h3>Pretend money and real data</h3>
-    <p>The practice portfolio uses made-up companies, simulated prices and pretend money that has no value. Real-company information on the Research page comes from third-party sources, is delayed, and may contain mistakes or gaps.</p>
+    <p>The practice portfolio uses made-up companies, simulated prices and pretend money that has no value. Real-company information on the Research page comes from third-party sources (TradingView and Yahoo Finance), may be delayed, and may contain mistakes or gaps.</p>
     <h3>Our content</h3>
     <p>The lessons, design and guides on Pocket Money belong to Pocket Money. You're welcome to share links and use them for personal learning or in a classroom.</p>
     <h3>No guarantees</h3>
@@ -439,13 +445,14 @@
   <div class="prose">
     <h2>Cookies and device storage</h2>
     <p class="muted">Last updated 9 October 2026</p>
-    <p>Pocket Money has <b>no advertising, tracking or analytics cookies</b>. It only stores what it needs to work, which is why we don't ask you to accept cookies.</p>
+    <p>Pocket Money itself sets <b>no advertising, tracking or analytics cookies</b>. It only stores what it needs to work, which is why we don't ask you to accept cookies.</p>
     <div class="scroll-x"><table>
       <thead><tr><th>Name</th><th>What it does</th><th>How long</th></tr></thead>
       <tbody>
         <tr><td>pm_session (cookie)</td><td>Keeps you signed in. Only set if you sign in.</td><td>30 days, or until you sign out</td></tr>
         <tr><td>pm_oauth (cookie)</td><td>Protects the "Continue with Google" step from being tampered with.</td><td>10 minutes</td></tr>
         <tr><td>Browser storage (i4t:…)</td><td>Saves your lessons, quiz, money tracker, portfolio, settings and that you've seen the cookie notice, on your device.</td><td>Until you clear it or sign out</td></tr>
+        <tr><td>TradingView (third party)</td><td>The live price charts and ticker are shown by TradingView, which may set its own cookies inside them.</td><td>Set by TradingView</td></tr>
         <tr><td>Offline copy</td><td>Lets the site open without internet once you've visited, like an app.</td><td>Until you clear site data</td></tr>
       </tbody>
     </table></div>
@@ -463,7 +470,7 @@
     <ul>
       <li>Pocket Money is not registered with the Securities and Exchange Board of India (SEBI) as an investment adviser or research analyst, or with any other financial regulator.</li>
       <li>Companies on the Research page are shown to help you learn how to research. Being listed or appearing in "popular" lists is not a recommendation.</li>
-      <li>Real-company share prices are delayed by at least 30 days, in line with SEBI's rules for investor-education platforms. Company descriptions and financial figures come from third-party data sources and may be out of date or contain errors. Always check a company's own annual report.</li>
+      <li>Live share prices come from TradingView and may be delayed by up to 15–20 minutes, as exchanges require. Five-year figures, company descriptions and financial figures come from third-party data sources and may be out of date or contain errors. Always check a company's own annual report.</li>
       <li>The practice portfolio uses made-up companies and simulated prices. How they behave doesn't predict real markets.</li>
       <li>Past performance doesn't tell you what will happen in the future. Investments can fall in value and you can get back less than you put in.</li>
       <li>Before investing real money, talk to a parent or guardian. In India and most countries, under-18s need an adult to open and run an investment account for them.</li>

@@ -62,6 +62,11 @@ Sign in with your admin email. Open **Me → Open admin panel → Founder page**
 
 ---
 
+## Live prices, data updates and checks
+- **Live prices:** company pages and the Research and home pages use free TradingView widgets, which show prices delayed by up to 15–20 minutes. Indian companies are shown from their BSE listing. Keep the "Market data by TradingView" link.
+- **Company list:** refreshed automatically every Monday by `.github/workflows/refresh-data.yml`. To refresh now, go to GitHub → **Actions → Refresh company data → Run workflow**. Each refresh commits to GitHub, and Cloudflare redeploys by itself. If the run fails with a permissions error, go to GitHub → **Settings → Actions → General → Workflow permissions** and choose **Read and write permissions**.
+- **Setup check:** in the admin panel, the **Setup check** tab confirms the database, Google sign-in (including the exact redirect address Google needs), email, and the price feeds.
+
 ## Everyday use
 - **Admin panel:** sign in, then open the **Me** page and choose **Open admin panel**. It has these tabs:
   - **Overview:** users, active users and page views
@@ -70,6 +75,8 @@ Sign in with your admin email. Open **Me → Open admin panel → Founder page**
   - **Messages:** your contact-form inbox
   - **Founder page:** edit your photo, bio and links
   - CSV downloads are available in the Impact, Users and Messages tabs.
+- **Quizzes:** the starting and after quiz (your impact measure), plus **Money basics** and **Spot the scam** quizzes. The admin Impact tab shows attempts and averages for both.
+- **Guide:** the PDF is at `public/guide/teens-guide-to-investing.pdf`. To update it, replace that file and keep the same name.
 - **Changing text or features:** edit the files in `src/` (app code) or `public/index.html` (page text and legal pages), then run `python3 tools/build_site.py` to rebuild `public/app.js`. Or ask Claude.
 
 ## Before a bigger public launch
@@ -86,7 +93,7 @@ Sign in with your admin email. Open **Me → Open admin panel → Founder page**
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in | |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Email sign-in links, contact emails | |
 | `CONTACT_EMAIL` | Contact notifications | Optional |
-| `PRICE_LAG_DAYS` | Research charts | Default and minimum 30 |
+| `PRICE_LAG_DAYS` | Five-year price figures | 0–60 days, default 0. Set 30 to follow SEBI's 30-day rule for education sites |
 | `DEV_INSECURE_LOGIN` | Local testing only | Never set on the live site; only works on localhost anyway |
 
 ## How it's built

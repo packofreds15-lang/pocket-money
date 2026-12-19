@@ -79,6 +79,7 @@ section.page.active{display:block}
 .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:10px}
 .feature{border:0;border-top:3px solid var(--ink);padding:14px 0 0;background:none;text-align:left;cursor:pointer;color:var(--ink)}
 .feature:hover h3{text-decoration:underline}
+a.feature{display:block;color:var(--ink)}
 .feature p{color:var(--muted);font-size:.97rem}
 .note{font-size:.88rem;color:var(--muted);border-left:3px solid var(--line);padding-left:12px;margin-top:28px;max-width:72ch}
 .band{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin-top:34px;display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}

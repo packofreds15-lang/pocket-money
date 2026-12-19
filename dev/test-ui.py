@@ -84,6 +84,21 @@ with sync_playwright() as p:
     pg.click("[data-star='4']"); pg.fill("#fb-comment","Great for school"); pg.click("#fb-send"); pg.wait_for_selector("text=Thank you!")
     check(True, "feedback sent")
 
+    # Topic quizzes + guide download
+    pg.goto(B + "/#quiz"); pg.wait_for_timeout(300)
+    pg.click("[data-quizset=scam]"); pg.wait_for_timeout(200)
+    for i in range(8): pg.click(f"#quiz .opt[data-q='{i}'][data-o='0']")
+    pg.click("#quiz-submit"); pg.wait_for_timeout(200)
+    check("You scored 6/8" in pg.inner_text("#quiz-msg"), "scam quiz scored: " + pg.inner_text("#quiz-msg"))
+    check("best 6/8" in pg.inner_text("#quiz-pick"), "best score shown in picker")
+    pg.click("[data-quizset=money]"); pg.wait_for_timeout(200)
+    check("Money basics quiz" in pg.inner_text("#quiz"), "money quiz opens")
+    href = pg.get_attribute("#page-guide a[data-guide]", "href")
+    r = pg.request.get(B + "/" + href)
+    check(r.status == 200 and r.body()[:4] == b"%PDF", "guide PDF downloads")
+    pg.goto(B + "/#research"); pg.wait_for_timeout(400)
+    check(pg.locator("#rs-ticker .tradingview-widget-container").count() == 1, "ticker widget placed")
+
     # Contact
     pg.click("footer >> text=Contact"); pg.fill("#ct-msg","Can my class use this?"); pg.select_option("#ct-topic","school"); pg.click("#ct-send"); pg.wait_for_selector("text=Message sent")
     check(pg.input_value("#ct-email") == "asha@example.com", "contact prefilled with account email")
@@ -116,6 +131,8 @@ with sync_playwright() as p:
     pg.click("[data-atab=users]"); pg.wait_for_selector("#au-list table")
     check("asha@example.com" in pg.inner_text("#au-list"), "users table")
     pg.click("[data-atab=messages]"); pg.wait_for_selector("text=Can my class use this?")
+    pg.click("[data-atab=setup]"); pg.wait_for_selector("text=Setup check for")
+    check("Database connected" in pg.inner_text("#admin") and "/api/auth/google/callback" in pg.inner_text("#admin"), "setup check tab")
     pg.click("[data-atab=founder]"); pg.wait_for_selector("#fe-bio")
     pg.fill("#fe-instagram","https://instagram.com/pocketmoney.teens"); pg.fill("#fe-headline","Money skills for teens, made by a teen.")
     pg.set_input_files("#fe-photo", "public/icons/icon-512.png"); pg.wait_for_timeout(500)
@@ -160,7 +177,7 @@ with sync_playwright() as p:
     for l in ["privacy","terms","cookies","disclaimer"]:
         pg.goto(B + "/#" + l); pg.wait_for_timeout(150)
         check(pg.is_visible(f"#page-{l} h2"), f"{l} page")
-    real = [e for e in errs if "favicon" not in e]
+    real = [e for e in errs if "favicon" not in e and "ERR_" not in e and "tradingview" not in e.lower()]
     check(not real, "no page errors: " + "; ".join(real[:5]))
     b.close()
 print(f"\n{len(fails)} failed")

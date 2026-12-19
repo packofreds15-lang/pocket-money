@@ -33,7 +33,7 @@ async function emailLogin(j, email, extra = {}) {
 
 const anon = jar();
 const cfg = await (await anon.req("/api/config")).json();
-ok(cfg.google && cfg.email && cfg.priceLagDays === 30, "config " + JSON.stringify(cfg));
+ok(cfg.google && cfg.email && cfg.priceLagDays === 0, "config " + JSON.stringify(cfg));
 ok((await (await anon.req("/api/me")).json()).user === null, "signed out me");
 
 // Email sign-up rules
@@ -66,6 +66,8 @@ ok((await teen.req("/api/state/hack", { method: "PUT", json: { value: 1 } })).st
 ok((await teen.req("/api/quiz", { method: "POST", json: { kind: "before", score: 4, total: 10 } })).status === 200, "quiz before");
 ok((await teen.req("/api/quiz", { method: "POST", json: { kind: "after", score: 9, total: 10 } })).status === 200, "quiz after");
 ok((await teen.req("/api/quiz", { method: "POST", json: { kind: "after", score: 11, total: 10 } })).status === 400, "bad quiz score");
+ok((await teen.req("/api/quiz", { method: "POST", json: { kind: "scam", score: 7, total: 8 } })).status === 200, "topic quiz saved");
+ok((await teen.req("/api/quiz", { method: "POST", json: { kind: "hack", score: 1, total: 8 } })).status === 400, "unknown quiz kind rejected");
 ok((await teen.req("/api/feedback", { method: "POST", json: { rating: 5, comment: "Loved the money tracker" } })).status === 200, "feedback");
 ok((await teen.req("/api/track", { method: "POST", json: { page: "money" } })).status === 200, "track");
 await anon.req("/api/track", { method: "POST", json: { page: "research" } });
@@ -114,6 +116,10 @@ const ov = await (await admin.req("/api/admin/overview")).json();
 ok(ov.totals.users === 2 && ov.totals.views30 === 2 && ov.days.length === 30 && ov.companies[0]?.symbol === "TSLA" && ov.totals.unread === 1, "overview " + JSON.stringify(ov.totals));
 const imp = await (await admin.req("/api/admin/impact")).json();
 ok(imp.quiz.tookBoth === 1 && Math.abs(imp.quiz.avgBefore - 0.4) < 1e-9 && imp.quiz.improved === 1 && imp.lessonCounts["money-0"] === 1 && imp.tools.moneyUsers === 1 && imp.feedback.avg === 5, "impact " + JSON.stringify(imp.quiz));
+ok(imp.topics.length === 1 && imp.topics[0].kind === "scam" && Math.abs(imp.topics[0].avg - 0.875) < 1e-9, "topic quiz stats " + JSON.stringify(imp.topics));
+const hc = await (await admin.req("/api/admin/health")).json();
+ok(hc.database.ok && hc.google.configured && hc.google.redirectUri === B + "/api/auth/google/callback" && hc.prices.ok && hc.financials.ok, "setup check " + JSON.stringify(hc));
+ok((await teen.req("/api/admin/health")).status === 403, "setup check is admin only");
 const us = await (await admin.req("/api/admin/users?q=asha")).json();
 ok(us.users.length === 1 && us.users[0].quizBefore === "4/10" && us.users[0].lessonsDone === 2, "users list " + JSON.stringify(us.users[0]));
 const msgs = (await (await admin.req("/api/admin/messages")).json()).messages;
@@ -129,7 +135,7 @@ ok((await (await anon.req("/api/content/founder")).json()).value.name === "Tvesh
 // Stock data
 const pr = await (await anon.req("/api/stock/TSLA/prices")).json();
 const lastT = pr.points[pr.points.length - 1][0];
-ok(pr.ok && pr.points.length > 200 && Date.now() / 1000 - lastT >= 30 * 86400, "prices delayed 30+ days");
+ok(pr.ok && pr.points.length > 200 && Date.now() / 1000 - lastT < 8 * 86400, "prices up to date by default");
 const fin = await (await anon.req("/api/stock/IBM/financials")).json();
 ok(fin.ok && fin.years.length === 4 && fin.years[3].netIncome === -1e9, "financials parsed");
 ok((await (await anon.req("/api/stock/NOPE/prices")).json()).ok === false, "unknown symbol handled");
@@ -137,7 +143,7 @@ ok((await anon.req("/api/stock/<bad>/prices")).status === 404, "bad symbol rejec
 
 // Your data: export + delete
 const ex = await (await teen.req("/api/me/export")).json();
-ok(ex.account.email === "teen@example.com" && ex.quizAttempts.length === 2 && ex.savedData.money, "export my data");
+ok(ex.account.email === "teen@example.com" && ex.quizAttempts.length === 3 && ex.savedData.money, "export my data");
 ok((await teen.req("/api/me", { method: "DELETE" })).status === 200, "delete account");
 ok((await (await admin.req("/api/admin/users")).json()).users.length === 1, "deleted user gone");
 

@@ -15,7 +15,7 @@ const env = {
   DB: makeD1(process.env.DB_FILE || ":memory:"),
   ADMIN_EMAILS: process.env.ADMIN_EMAILS || "admin@example.com",
   DEV_INSECURE_LOGIN: process.env.DEV_INSECURE_LOGIN ?? "1",
-  PRICE_LAG_DAYS: process.env.PRICE_LAG_DAYS || "30",
+  PRICE_LAG_DAYS: process.env.PRICE_LAG_DAYS || "0",
 };
 if (process.env.MOCK_UPSTREAM === "1") {
   Object.assign(env, { GOOGLE_CLIENT_ID: "test-client", GOOGLE_CLIENT_SECRET: "test-secret", RESEND_API_KEY: "test", EMAIL_FROM: "Pocket Money <hi@example.com>", CONTACT_EMAIL: "owner@example.com" });

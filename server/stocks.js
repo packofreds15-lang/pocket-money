@@ -4,8 +4,9 @@
 // These aren't an official, licensed API: they're fine for testing with a small group,
 // but before a big public launch switch to a licensed data provider. Only this file needs changing.
 //
-// Prices are delayed by PRICE_LAG_DAYS (default 30) because SEBI's rule for investor-education
-// platforms (in force from 1 July 2026) is not to use market price data from the preceding 30 days.
+// The five-year figures can be delayed with PRICE_LAG_DAYS (0–60, default 0). SEBI's rule for
+// investor-education platforms (from 1 July 2026) is not to use price data from the preceding 30 days:
+// set PRICE_LAG_DAYS to 30 if you want this part to follow it. Live charts come from TradingView widgets.
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
 const HOUR = 3600;
@@ -50,7 +51,7 @@ export function parseChart(data, lagDays, nowSec = Date.now() / 1000) {
 }
 
 export async function getPrices(symbol, env, ctx) {
-  const lag = Math.max(30, Number(env.PRICE_LAG_DAYS || 30));
+  const lag = Math.min(60, Math.max(0, Math.floor(Number(env.PRICE_LAG_DAYS || 0)) || 0));
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=5y&interval=1wk&includePrePost=false&events=div%2Csplit`;
   try {
     const parsed = parseChart(await cachedFetchJson(url, 12 * HOUR, ctx), lag);

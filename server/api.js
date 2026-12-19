@@ -7,7 +7,7 @@
 //   RESEND_API_KEY        } "Email me a sign-in link" + contact-form notifications (optional)
 //   EMAIL_FROM            }   e.g.  Pocket Money <hello@yourdomain.com>
 //   CONTACT_EMAIL         where contact-form notifications go (optional)
-//   PRICE_LAG_DAYS        price delay for charts, default 30 (SEBI education rule)
+//   PRICE_LAG_DAYS        delay for the five-year price figures, 0–60 days, default 0
 //   DEV_INSECURE_LOGIN    "1" enables a test login, only ever on localhost. Never set this on the live site.
 
 import { SCHEMA } from "./schema.js";
@@ -368,7 +368,7 @@ async function trackCompany(req, env) {
 
 async function quiz(req, env, user) {
   const b = await readJson(req, 500);
-  const kind = b.kind === "after" ? "after" : b.kind === "before" ? "before" : null;
+  const kind = ["before", "after", "money", "scam"].includes(b.kind) ? b.kind : null;
   const total = Math.floor(Number(b.total));
   const score = Math.floor(Number(b.score));
   if (!kind || !(total > 0 && total <= 50) || !(score >= 0 && score <= total)) return err(400, "bad_quiz", "Bad quiz result.");
@@ -515,6 +515,7 @@ async function adminImpact(env) {
   const pct = (a) => a.score / a.total;
   const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
   const fb = await env.DB.prepare(`SELECT rating, comment, created_at FROM feedback ORDER BY created_at DESC LIMIT 500`).all();
+  const topics = (await env.DB.prepare(`SELECT kind, COUNT(*) attempts, COUNT(DISTINCT user_id) people, AVG(score * 1.0 / total) avg FROM quiz_attempts WHERE kind IN ('money','scam') GROUP BY kind`).all()).results;
   const ratings = fb.results.map((r) => r.rating);
   return json({
     quiz: {
@@ -531,6 +532,7 @@ async function adminImpact(env) {
       portfolioUsers: Object.values(pf).filter((p) => (p?.hist || []).length > 1).length,
     },
     feedback: { count: ratings.length, avg: avg(ratings), recent: fb.results.filter((r) => r.comment).slice(0, 25) },
+    topics,
   });
 }
 async function adminUsers(env, url) {
@@ -578,6 +580,29 @@ async function adminExport(env, what) {
   });
 }
 
+// ---------- setup check (admin) ----------
+async function adminHealth(env, url, ctx) {
+  const tables = (await env.DB.prepare(`SELECT COUNT(*) n FROM sqlite_master WHERE type = 'table'`).first()).n;
+  const users = (await env.DB.prepare(`SELECT COUNT(*) n FROM users`).first()).n;
+  const t0 = Date.now();
+  const [prices, fin] = await Promise.all([getPrices("AAPL", env, ctx), getFinancials("AAPL", env, ctx)]);
+  const host = url.hostname;
+  return json({
+    origin: url.origin,
+    host,
+    onWorkersDev: host.endsWith(".workers.dev"),
+    onPreviewUrl: /^[0-9a-f]{8}-/.test(host) || host.includes("-preview"),
+    database: { ok: tables >= 10, tables, users },
+    google: { configured: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), redirectUri: `${url.origin}/api/auth/google/callback` },
+    email: { configured: !!(env.RESEND_API_KEY && env.EMAIL_FROM), from: env.EMAIL_FROM || "" },
+    admins: adminEmails(env).length,
+    contactEmail: !!env.CONTACT_EMAIL,
+    prices: { ok: !!prices.ok, latest: prices.ok ? prices.asOf : null, lagDays: prices.lagDays ?? null, reason: prices.ok ? null : prices.reason },
+    financials: { ok: !!fin.ok, latestYear: fin.ok ? fin.years[fin.years.length - 1].periodEnd : null },
+    ms: Date.now() - t0,
+  });
+}
+
 // ---------- router ----------
 export async function handleApi(request, env, ctx = {}) {
   const url = new URL(request.url);
@@ -609,7 +634,7 @@ export async function handleApi(request, env, ctx = {}) {
     if (path === "/api/config" && method === "GET") {
       return json({ google: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), email: !!(env.RESEND_API_KEY && env.EMAIL_FROM),
         dev: env.DEV_INSECURE_LOGIN === "1" && ["localhost", "127.0.0.1"].includes(url.hostname),
-        priceLagDays: Number(env.PRICE_LAG_DAYS || 30) });
+        priceLagDays: Math.min(60, Math.max(0, Math.floor(Number(env.PRICE_LAG_DAYS || 0)) || 0)) });
     }
     if (path === "/api/content/founder" && method === "GET") return getContent(env, "founder");
     if (path === "/api/auth/email/start" && method === "POST") return emailStart(request, env, url);
@@ -652,6 +677,7 @@ export async function handleApi(request, env, ctx = {}) {
       if (path === "/api/content/founder") return putFounder(request, env);
       if (path === "/api/admin/overview") return adminOverview(env);
       if (path === "/api/admin/impact") return adminImpact(env);
+      if (path === "/api/admin/health") return adminHealth(env, url, ctx);
       if (path === "/api/admin/users" && method === "GET") return adminUsers(env, url);
       m = path.match(/^\/api\/admin\/users\/([0-9a-f-]{36})$/);
       if (m && method === "DELETE") { await deleteUser(env, m[1]); return json({ ok: true }); }

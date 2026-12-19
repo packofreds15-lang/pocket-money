@@ -241,7 +241,8 @@ function renderCalc(){
 }
 $("c-amt").addEventListener("input", renderCalc);
 $("c-age").addEventListener("input", renderCalc);
-RENDER.home = function(){ renderCalc(); };
+var homeTickerOn = false;
+RENDER.home = function(){ renderCalc(); if(!homeTickerOn){ homeTickerOn = true; mountTicker($("home-ticker")); } };
 RELOADERS.push(function(){ calcCur = null; });
 
 /* ===== 30-learn.js ===== */
@@ -705,13 +706,14 @@ function renderSearch(){
   var q = $("rs-q").value;
   if(!q.trim()){
     var wl = load("watchlist", []);
-    body.innerHTML =
+    body.innerHTML = '<div id="rs-ticker" style="max-width:860px;margin-bottom:10px"></div>'+
       (wl.length ? '<h3>Your watchlist</h3><div class="quick">'+chipsFor(wl)+'</div>' : '')+
       '<h3>Popular in the US</h3><div class="quick">'+chipsFor(IDX.popular.US)+'</div>'+
       '<h3>Popular in India</h3><div class="quick">'+chipsFor(IDX.popular.IN)+'</div>'+
       '<div class="card" style="margin-top:22px;max-width:860px"><h3>Practice market</h3><p class="muted">The made-up companies from the practice portfolio, with simple numbers to learn from.</p><div class="practice-list">'+
       CO.map(function(c){ return '<button data-practice="'+c.s+'"><b>'+esc(c.n)+'</b><small>'+esc(c.ind)+'</small></button>'; }).join("")+'</div></div>'+
-      '<p class="note">Company list: every stock on the NYSE, Nasdaq and NYSE American (from Nasdaq\'s stock screener, '+esc(fmtIsoDate(IDX.asof))+') and on India\'s NSE, with descriptions from the open-source FinanceDatabase. Being listed here or under "popular" isn\'t a recommendation.</p>';
+      '<p class="note">Live prices in the ticker come from TradingView and may be delayed by up to 15–20 minutes, as exchanges require. Company list: every stock on the NYSE, Nasdaq and NYSE American (from Nasdaq\'s stock screener, '+esc(fmtIsoDate(IDX.asof))+') and on India\'s NSE, with descriptions from the open-source FinanceDatabase. Being listed here or under "popular" isn\'t a recommendation.</p>';
+    mountTicker($("rs-ticker"));
     return;
   }
   var res = searchCompanies(q), qq = q.trim().toLowerCase(), note = ALIAS_NOTES[qq];
@@ -736,6 +738,42 @@ $("page-research").addEventListener("click", function(e){
   var c = e.target.closest("[data-co]"); if(c){ go("research", c.dataset.co); return; }
   var p = e.target.closest("[data-practice]"); if(p){ go("research", "practice-"+p.dataset.practice); }
 });
+
+/* ---------- TradingView widgets (live, exchange-delayed prices) ---------- */
+// TradingView's free widgets: https://www.tradingview.com/widget/ (keep the attribution link they add).
+var TV_EX = {"Nasdaq":"NASDAQ","NYSE":"NYSE","NYSE American":"AMEX"};
+function tvSymbol(r){
+  if(r[3] === "IN") return "BSE:" + r[1].replace(/[&-]/g, "_"); // BSE listing of the same company
+  return (TV_EX[r[4]] || "NASDAQ") + ":" + r[1];
+}
+function tvTheme(){ var t = document.documentElement.getAttribute("data-theme"); return t ? t : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); }
+function mountTV(host, kind, config, height){
+  if(!host) return;
+  host.innerHTML = "";
+  var box = document.createElement("div");
+  box.className = "tradingview-widget-container";
+  box.style.height = height + "px";
+  var inner = document.createElement("div");
+  inner.className = "tradingview-widget-container__widget";
+  inner.style.height = "calc(100% - 28px)";
+  var credit = document.createElement("div");
+  credit.className = "tradingview-widget-copyright small";
+  credit.innerHTML = '<a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank">Market data by TradingView</a>';
+  var sc = document.createElement("script");
+  sc.src = "https://s3.tradingview.com/external-embedding/embed-widget-" + kind + ".js";
+  sc.async = true;
+  sc.textContent = JSON.stringify(config);
+  box.appendChild(inner); box.appendChild(credit); box.appendChild(sc);
+  host.appendChild(box);
+}
+var TICKER = [
+  {proName:"FOREXCOM:SPXUSD", title:"S&P 500"}, {proName:"BSE:SENSEX", title:"Sensex"},
+  {proName:"NASDAQ:AAPL", title:"Apple"}, {proName:"NASDAQ:NVDA", title:"NVIDIA"}, {proName:"NASDAQ:TSLA", title:"Tesla"},
+  {proName:"BSE:RELIANCE", title:"Reliance"}, {proName:"BSE:TCS", title:"TCS"}, {proName:"FX_IDC:USDINR", title:"US$ in ₹"}
+];
+function mountTicker(host){
+  mountTV(host, "ticker-tape", {symbols:TICKER, showSymbolLogo:true, isTransparent:true, displayMode:"adaptive", colorTheme:tvTheme(), locale:"en"}, 76);
+}
 
 /* ---------- one real company ---------- */
 function weeklyStats(points){
@@ -764,11 +802,12 @@ function renderCompany(sym){
     '<div><b>'+esc(SIZE_INFO[size].label)+'</b><span>'+esc(SIZE_INFO[size].range ? SIZE_INFO[size].range+" (in US dollars)" : "Not enough data")+'</span></div>'+
     (r[9] ? '<div><b>'+esc(r[9])+'</b><span>Listed on the stock market since</span></div>' : '')+'</div>'+
     '<div class="card" id="co-about"><h3>What the company does</h3><p class="loading" style="text-align:left;padding:0">Loading…</p></div>'+
-    '<div class="co-grid"><div class="stack"><div class="card" id="co-price"><h3>Share price</h3><p class="loading">Loading…</p></div><div class="card" id="co-fin"><h3>Revenue and profit</h3><p class="loading">Loading…</p></div></div>'+
+    '<div class="card" style="margin-top:16px"><h3>Live share price</h3><div id="co-tv"></div><p class="muted small" style="margin:6px 0 0">From TradingView. Prices may be delayed by up to 15–20 minutes, as exchanges require'+(r[3]==="IN"?'; shown from the company\'s BSE listing':'')+'.</p></div>'+
+    '<div class="co-grid"><div class="stack"><div class="card" id="co-price"><h3>Five years in numbers</h3><p class="loading">Loading…</p></div><div class="card" id="co-fin"><h3>Revenue and profit</h3><p class="loading">Loading…</p></div></div>'+
     '<div class="stack"><div class="card" id="co-notes"><h3>What to notice</h3><ul class="risks" id="co-notes-list"></ul></div>'+
     '<div class="card"><h3>Common risks in this sector</h3><ul class="risks">'+(SECTOR_RISKS[sector]||["Every business faces competition, changing customer tastes and economic slowdowns"]).map(function(x){ return "<li>"+esc(x)+"</li>"; }).join("")+'</ul></div>'+
     '<div class="tip" style="margin:0"><b>Questions to ask.</b> Could you explain what this company does to a friend? Is its revenue growing? Is it making a profit? Would you be OK if the share price fell 30% next year?</div></div></div>'+
-    '<p class="note">Prices and financial figures come from Yahoo Finance and are delayed at least 30 days. Descriptions come from FinanceDatabase and may be out of date: check the company\'s own annual report. This is for learning, not a recommendation.</p>';
+    '<p class="note">Live prices come from TradingView. Five-year figures and yearly financials come from Yahoo Finance. Descriptions come from FinanceDatabase and may be out of date: check the company\'s own annual report. This is for learning, not a recommendation.</p>';
   $("co-star").onclick = function(){
     var w = load("watchlist", []), i = w.indexOf(sym);
     if(i >= 0) w.splice(i,1); else w.unshift(sym);
@@ -790,30 +829,33 @@ function renderCompany(sym){
     var site = d && d.w && /^https?:\/\//.test(d.w) ? ' <a href="'+esc(d.w)+'" target="_blank" rel="noopener noreferrer">Company website</a>' : "";
     $("co-about").innerHTML = '<h3>What the company does</h3>'+(d && d.d ? '<p>'+esc(d.d)+'</p>' : '<p class="muted">We don\'t have a description for this company yet.</p>')+where+(site?'<p style="margin:6px 0 0">'+site+'</p>':'');
   });
+  mountTV($("co-tv"), "symbol-overview", {symbols:[[r[2].replace(/ \(.*\)$/,""), tvSymbol(r) + "|12M"]], chartOnly:false, width:"100%", height:"100%", autosize:true,
+    locale:"en", colorTheme:tvTheme(), isTransparent:true, showVolume:false, chartType:"area", scalePosition:"right", scaleMode:"Normal",
+    dateRanges:["1d|1","1m|30","12m|1D","60m|1W","all|1M"], hideDateRanges:false, lineWidth:2}, 420);
   if(API.ok) api("POST","/api/track/company",{symbol:sym}).catch(function(){});
   if(!API.ok){
     var off = '<p class="muted">Price charts and financial figures load on the live Pocket Money site.</p>';
-    $("co-price").innerHTML = '<h3>Share price</h3>'+off; $("co-fin").innerHTML = '<h3>Revenue and profit</h3>'+off; return;
+    $("co-price").innerHTML = '<h3>Five years in numbers</h3>'+off; $("co-fin").innerHTML = '<h3>Revenue and profit</h3>'+off; return;
   }
   fetch("/api/stock/"+encodeURIComponent(sym)+"/prices").then(function(x){ return x.json(); }).then(function(p){
     if(currentArg !== sym) return;
-    if(!p.ok){ $("co-price").innerHTML = '<h3>Share price</h3><p class="muted">Price history isn\'t available for this company right now.</p>'; return; }
+    if(!p.ok){ $("co-price").innerHTML = '<h3>Five years in numbers</h3><p class="muted">Our five-year figures aren\'t available for this company right now. The live chart above still works.</p>'; return; }
     var st = weeklyStats(p.points), f = priceFmt(p.currency), pts = p.points;
     var yrLabel = function(t){ return new Date(t*1000).toLocaleDateString("en-GB",{month:"short",year:"numeric"}); };
-    $("co-price").innerHTML = '<h3>Share price</h3>'+
+    $("co-price").innerHTML = '<h3>Five years in numbers</h3>'+
       lineChart([{d:pts.map(function(x){return x[1];}),c:"var(--blue)"}],{h:220,fmt:f,xlabels:[{i:0,t:yrLabel(pts[0][0])},{i:pts.length-1,t:yrLabel(pts[pts.length-1][0])}],label:"Share price over "+Math.round(st.years)+" years"})+
       '<div class="facts"><div><b>'+esc(f(st.last))+'</b><span>Price on '+esc(fmtIsoDate(p.asOf))+'</span></div>'+
       (st.y1!=null?'<div><b class="'+cls(st.y1)+'">'+pct(st.y1)+'</b><span>Change over 1 year</span></div>':'')+
       '<div><b class="'+cls(st.all)+'">'+pct(st.all,0)+'</b><span>Change over '+Math.max(1,Math.round(st.years))+' years</span></div>'+
       '<div><b><span class="pill '+(st.volBand==="Low"?"low":st.volBand==="High"?"high":"")+'">'+st.volBand+'</span></b><span>Volatility ('+(st.vol*100).toFixed(0)+'% yearly swing)</span></div>'+
       '<div><b class="down">'+pct(st.drawdown,0)+'</b><span>Biggest fall from a high</span></div></div>'+
-      '<p class="muted small" style="margin:0">Delayed '+p.lagDays+' days. Adjusted for dividends and share splits.</p>';
+      '<p class="muted small" style="margin:0">'+(p.lagDays ? 'Delayed '+p.lagDays+' days. ' : 'Weekly closing prices. ')+'Adjusted for dividends and share splits.</p>';
     var more = [];
     if(st.volBand === "High") more.push("Its share price has been very bumpy: a yearly swing of about "+(st.vol*100).toFixed(0)+"%. Expect big ups and downs.");
     if(st.volBand === "Low") more.push("Its share price has been fairly steady compared with most companies.");
     if(st.drawdown < -0.5) more.push("At one point its shares fell "+Math.round(-st.drawdown*100)+"% from a high. Could you have held on through that?");
     addNotes(more);
-  }).catch(function(){ $("co-price").innerHTML = '<h3>Share price</h3><p class="muted">Price history couldn\'t load. Try again later.</p>'; });
+  }).catch(function(){ $("co-price").innerHTML = '<h3>Five years in numbers</h3><p class="muted">Price history couldn\'t load. Try again later.</p>'; });
   fetch("/api/stock/"+encodeURIComponent(sym)+"/financials").then(function(x){ return x.json(); }).then(function(fd){
     if(currentArg !== sym) return;
     if(!fd.ok){ $("co-fin").innerHTML = '<h3>Revenue and profit</h3><p class="muted">Yearly figures aren\'t available for this company. You can find them in its annual report.</p>'; return; }
@@ -1181,6 +1223,77 @@ function renderFeedbackBox(host, title){
 }
 RENDER.quiz = renderQuiz;
 
+/* ===== 75-topic-quiz.js ===== */
+/* ---------- extra topic quizzes ---------- */
+var TOPIC_QUIZZES = {
+  money: {title:"Money basics quiz", intro:"Eight quick questions on budgeting, saving and smart spending. Take it as often as you like; your best score is saved.", qs:[
+    {p:"You choose a ₹300 movie ticket instead of a ₹300 book. What's the opportunity cost?",o:["Nothing, you wanted the movie","The book you didn't buy","₹600"],a:1,e:"The opportunity cost is the next-best thing you gave up: the book."},
+    {p:"Which of these is a need?",o:["A data pack your school requires for online classes","A new game skin","A third hoodie"],a:0,e:"Something you must have to do what's expected of you, like school work, is a need."},
+    {p:"From ₹800 pocket money you plan 70% to spend, 20% to save and 10% to share. How much do you save?",o:["₹80","₹160","₹560"],a:1,e:"20% of ₹800 is ₹160."},
+    {p:"Headphones cost ₹2,000. You can save ₹250 a week. How many weeks until you can buy them?",o:["5 weeks","8 weeks","10 weeks"],a:1,e:"₹2,000 ÷ ₹250 = 8 weeks."},
+    {p:"Which pack is cheapest per 100 g?",o:["250 g for ₹60","400 g for ₹100","1 kg for ₹260"],a:0,e:"₹24, ₹25 and ₹26 per 100 g. The smallest pack is the best deal here."},
+    {p:"A subscription costs ₹149 a month. How much is that a year?",o:["₹1,490","₹1,788","₹14,900"],a:1,e:"₹149 × 12 = ₹1,788."},
+    {p:"₹1,000 in a savings account paying 4% a year earns about how much interest in a year?",o:["₹4","₹40","₹400"],a:1,e:"4% of ₹1,000 is ₹40."},
+    {p:"When is it best to save up instead of borrowing?",o:["When the thing is a want and interest would make it cost more","Never, borrowing is always cheaper","Only when the shop has a sale"],a:0,e:"Interest makes borrowed things cost more, so wants are better saved for."}
+  ]},
+  scam: {title:"Spot the scam", intro:"Eight real-life situations. Is each one a scam or red flag, or does it look safe? Take it as often as you like; your best score is saved.", opts:["Scam or red flag","Looks safe"], qs:[
+    {p:"A caller says they're from your bank and asks for the OTP on your phone to \"stop a fraud\".",a:0,e:"No real bank ever asks for your OTP. Hang up and call the number on your card or the official app."},
+    {p:"A friend's Instagram account messages you: \"Join my trading group, ₹1,000 becomes ₹3,000 in a week, guaranteed!\"",a:0,e:"Guaranteed returns are a scam sign, and friends' accounts are often hacked to send these."},
+    {p:"You're selling an old phone. The buyer sends a UPI \"collect request\" and says it's how they'll pay you.",a:0,e:"A collect request asks you to pay. You never need to enter your PIN to receive money."},
+    {p:"Your bank app shows a notification for a payment you just made yourself at a shop.",a:1,e:"A notification for a payment you made yourself is normal. Check any you don't recognise."},
+    {p:"A website offers the newest phone for ₹9,999, but only if you pay in the next 10 minutes. \"Only 3 left!\"",a:0,e:"A price far too low plus pressure to hurry are classic signs of a fake shop."},
+    {p:"A YouTuber says a small company will \"10x by Diwali\" and asks you to join their paid Telegram group for tips.",a:0,e:"Paid tips and price predictions are red flags. Anyone giving paid investment advice in India must be registered with SEBI."},
+    {p:"You get an SMS: \"Your bank account will be blocked today. Update your KYC here:\" followed by a link.",a:0,e:"This is phishing. Banks don't block accounts through SMS links. Go to the bank's official app or branch instead."},
+    {p:"You pay your school fees through the payment page linked from your school's official website, with a parent.",a:1,e:"Paying through an official site you navigated to yourself, with a parent, is the safe way to do it."}
+  ]}
+};
+var quizSet = "main";
+function renderQuizPicker(){
+  var sets = [["main","Starting & after quiz"],["money","Money basics quiz"],["scam","Spot the scam"]];
+  $("quiz-pick").innerHTML = sets.map(function(x){
+    var best = x[0] !== "main" && quizState.topics && quizState.topics[x[0]] ? " · best "+quizState.topics[x[0]].best+"/"+quizState.topics[x[0]].total : "";
+    return '<button class="chip" data-quizset="'+x[0]+'" aria-pressed="'+(x[0]===quizSet)+'">'+esc(x[1]+best)+'</button>';
+  }).join("");
+}
+$("quiz-pick").addEventListener("click", function(e){
+  var b = e.target.closest("[data-quizset]"); if(!b) return;
+  quizSet = b.dataset.quizset; RENDER.quiz();
+});
+function renderTopicQuiz(key){
+  var t = TOPIC_QUIZZES[key], opts = function(q){ return q.o || t.opts; };
+  var best = quizState.topics && quizState.topics[key];
+  $("quiz-intro").textContent = t.intro;
+  $("quiz-results").innerHTML = best ? '<div class="card" style="margin-bottom:22px;max-width:760px"><p style="margin:0"><b>Your best score:</b> '+best.best+'/'+best.total+' · <b>Last time:</b> '+best.last+'/'+best.total+'</p></div>' : "";
+  $("quiz-feedback").innerHTML = "";
+  quizAnswers = {}; quizSubmitted = false;
+  $("quiz").innerHTML = '<h3>'+esc(t.title)+'</h3>'+t.qs.map(function(q,i){
+    return '<div class="q"><h3>'+(i+1)+'. '+esc(q.p)+'</h3><div class="opts">'+opts(q).map(function(o,j){ return '<button class="opt" data-q="'+i+'" data-o="'+j+'">'+esc(o)+'</button>'; }).join("")+'</div><p class="feedback" id="qf'+i+'"></p></div>';
+  }).join("")+'<button class="btn" id="quiz-submit">Check my answers</button> <span class="msg" id="quiz-msg" role="status"></span>';
+  $("quiz-submit").onclick = function(){
+    var n = Object.keys(quizAnswers).length;
+    if(n < t.qs.length){ $("quiz-msg").textContent = "Answer all "+t.qs.length+" questions first ("+n+" done)."; return; }
+    quizSubmitted = true; var score = 0;
+    t.qs.forEach(function(q,i){
+      var ok = quizAnswers[i] === q.a; if(ok) score++;
+      document.querySelectorAll('#quiz .opt[data-q="'+i+'"]').forEach(function(x){ var o=+x.dataset.o; x.removeAttribute("aria-pressed"); if(o===q.a) x.classList.add("right"); else if(o===quizAnswers[i]) x.classList.add("wrong"); });
+      $("qf"+i).innerHTML = (ok?"<b>Right.</b> ":"<b>Not quite.</b> ")+esc(q.e);
+    });
+    quizState.topics = quizState.topics || {};
+    var prev = quizState.topics[key];
+    quizState.topics[key] = {best: Math.max(score, prev ? prev.best : 0), last: score, total: t.qs.length};
+    save("quiz", quizState);
+    if(ME && !ME.needsProfile) api("POST","/api/quiz",{kind:key, score:score, total:t.qs.length}).catch(function(){});
+    this.style.display = "none";
+    $("quiz-msg").innerHTML = 'You scored <b>'+score+'/'+t.qs.length+'</b>'+(prev && score > prev.best ? ': a new best!' : '.')+' <button class="btn alt small" id="quiz-again">Try again</button>';
+    $("quiz-again").onclick = function(){ renderTopicQuiz(key); renderQuizPicker(); window.scrollTo(0,0); };
+    renderQuizPicker();
+  };
+}
+RENDER.quiz = function(){ renderQuizPicker(); if(quizSet === "main") renderQuiz(); else renderTopicQuiz(quizSet); };
+
+/* ---------- the downloadable guide ---------- */
+document.addEventListener("click", function(e){ if(e.target.closest("[data-guide]")) trackPage("guide-download"); });
+
 /* ===== 80-auth.js ===== */
 /* ---------- sign in / create account ---------- */
 var dlg = $("login-dlg");
@@ -1421,7 +1534,7 @@ function barList(rows){
   var top = Math.max.apply(null, rows.map(function(r){ return r.n; })) || 1;
   return '<div class="list-bars">'+rows.map(function(r){ return '<div class="cat-row"><span>'+esc(r.label)+'</span><div class="cat-bar"><div style="width:'+(r.n/top*100).toFixed(1)+'%"></div></div><span class="amt">'+r.n.toLocaleString()+'</span></div>'; }).join("")+'</div>';
 }
-var PAGE_NAMES = {home:"Home",learn:"Lessons",money:"My money",portfolio:"Portfolio",research:"Research",quiz:"Quiz",guide:"Cheat sheet",about:"About",contact:"Contact",account:"Account",admin:"Admin",privacy:"Privacy",terms:"Terms",cookies:"Cookies",disclaimer:"Disclaimer"};
+var PAGE_NAMES = {home:"Home",learn:"Lessons",money:"My money",portfolio:"Portfolio",research:"Research",quiz:"Quiz",guide:"Cheat sheet",about:"About",contact:"Contact",account:"Account",admin:"Admin",privacy:"Privacy","guide-download":"Guide downloads",terms:"Terms",cookies:"Cookies",disclaimer:"Disclaimer"};
 function renderAdmin(){
   var host = $("admin");
   document.querySelectorAll("[data-atab]").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.atab === adminTab); });
@@ -1446,6 +1559,7 @@ function renderAdmin(){
     var lessons = Object.keys(d.lessonCounts).sort().map(function(k){ return {label:lessonTitle(k), n:d.lessonCounts[k]}; });
     host.innerHTML = '<div class="card" style="margin-bottom:16px"><h3>Quiz: before vs after</h3><div class="compare"><div><div class="score">'+p(q.avgBefore)+'</div><div class="muted">Average before</div></div><div><div class="score">'+p(q.avgAfter)+'</div><div class="muted">Average after</div></div></div>'+
       '<p style="margin:0">'+q.tookBefore+' people took the starting quiz. '+q.tookBoth+' took both, and '+q.improved+' of them improved.'+(q.tookBoth ? ' Compares each person\'s first "before" score with their latest "after" score.' : '')+'</p></div>'+
+      (d.topics && d.topics.length ? '<div class="card" style="margin-bottom:16px"><h3>Topic quizzes</h3>'+barList(d.topics.map(function(t){ return {label:(t.kind==="money"?"Money basics":"Spot the scam")+" · avg "+Math.round(t.avg*100)+"%", n:t.attempts}; }))+'<p class="muted small" style="margin:0">Attempts by signed-in people.</p></div>' : '')+
       '<div class="pf-grid"><div class="card"><h3>Lessons completed</h3>'+barList(lessons)+'</div><div class="stack">'+
       '<div class="card"><h3>Tools used</h3>'+barList([{label:"Money tracker", n:d.tools.moneyUsers},{label:"Saving goals", n:d.tools.goalUsers},{label:"Practice portfolio", n:d.tools.portfolioUsers}])+'<p class="muted small" style="margin:0">Signed-in people only.</p></div>'+
       '<div class="card"><h3>Feedback</h3><p><b>'+(d.feedback.avg ? d.feedback.avg.toFixed(1)+" out of 5" : "No ratings yet")+'</b> from '+d.feedback.count+' rating'+(d.feedback.count===1?"":"s")+'.</p>'+
@@ -1475,6 +1589,18 @@ function renderAdmin(){
         '<div class="body">'+esc(m.body)+'</div><div class="row"><a class="btn small" href="mailto:'+esc(m.email)+'?subject='+encodeURIComponent("Re: your message to Pocket Money")+'">Reply to '+esc(m.email)+'</a>'+
         '<button class="btn alt small" data-handled="'+m.id+'" data-val="'+(m.handled?0:1)+'">'+(m.handled?"Mark as not done":"Mark as done")+'</button></div></li>'; }).join("")+'</ul>');
     host.onclick = function(e){ var b = e.target.closest("[data-handled]"); if(!b) return; api("POST","/api/admin/messages/"+b.dataset.handled,{handled:b.dataset.val==="1"}).then(renderAdmin); };
+  }).catch(fail);
+  else if(adminTab === "setup") api("GET","/api/admin/health").then(function(h){
+    var row = function(ok, label, detail){ return '<li style="margin-bottom:10px"><b class="'+(ok?"up":"down")+'">'+(ok?"✓":"✗")+'</b> <b>'+esc(label)+'</b><br><span class="muted small">'+detail+'</span></li>'; };
+    host.innerHTML = '<div class="card" style="max-width:820px"><h3>Setup check for '+esc(h.host)+'</h3><ul style="list-style:none;padding:0;margin:12px 0 0">'+
+      row(h.database.ok, "Database connected", h.database.tables+" tables, "+h.database.users+" accounts. The database works on any address; it doesn't need a custom domain.")+
+      row(h.google.configured, "Google sign-in switched on", h.google.configured ? "In Google Cloud, this exact address must be listed under Authorised redirect URIs:<br><code>"+esc(h.google.redirectUri)+"</code><br>Your Google app must also be <b>In production</b>, or only listed test users can sign in." : "Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Cloudflare.")+
+      row(!h.onPreviewUrl, "Using the main address", h.onPreviewUrl ? "This looks like a preview address. Google sign-in only works on addresses listed in Google Cloud, so test on the main address." : "Good: share this address, not a preview link.")+
+      row(h.email.configured, "Email sign-in links", h.email.configured ? "Sending from "+esc(h.email.from) : "Optional. Needs your own domain and a Resend account (README step 5).")+
+      row(h.admins > 0, "Admins", h.admins+" admin email"+(h.admins===1?"":"s")+" set in ADMIN_EMAILS.")+
+      row(h.prices.ok, "Five-year price figures (Yahoo Finance)", h.prices.ok ? "Working. Latest weekly price: "+esc(h.prices.latest)+(h.prices.lagDays ? " (delayed "+h.prices.lagDays+" days by PRICE_LAG_DAYS)" : "")+"." : "Not working from Cloudflare right now ("+esc(h.prices.reason||"")+"). Live TradingView charts still work.")+
+      row(h.financials.ok, "Yearly revenue and profit", h.financials.ok ? "Working. Latest year in the data: "+esc(h.financials.latestYear)+"." : "Not available right now.")+
+      '</ul><p class="muted small" style="margin:0">Live share prices on company pages come from TradingView widgets in the visitor\'s browser, so they don\'t depend on this server.</p></div>';
   }).catch(fail);
   else if(adminTab === "founder"){ FOUNDER = null; FOUNDER_LOADING = null; loadFounder().then(renderFounderEditor); }
 }
