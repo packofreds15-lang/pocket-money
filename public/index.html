@@ -35,13 +35,15 @@
     <nav class="tabs" aria-label="Main">
       <button data-go="learn">Learn</button>
       <button data-go="money">My money</button>
-      <button data-go="portfolio">Portfolio</button>
+      <button data-go="tools">Tools</button>
+      <button data-go="portfolio">Invest</button>
       <button data-go="research">Research</button>
       <button data-go="quiz">Quiz</button>
       <button data-go="guide">Cheat sheet</button>
     </nav>
     <span class="spacer"></span>
     <button class="install-btn" id="install-btn" type="button">Install app</button>
+    <button class="xp-chip" id="xp-chip" type="button" data-go="account" hidden></button>
     <button class="me-btn signin desk" id="me-btn" type="button">Sign in</button>
   </div>
 </header>
@@ -54,6 +56,7 @@
   <button data-go="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Research</button>
   <button data-go="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Me</button>
 </nav>
+<div class="class-bar" id="class-bar" hidden></div>
 
 <main class="wrap">
 
@@ -81,17 +84,24 @@
     </div>
   </div>
 
-  <div id="home-ticker" style="margin:-10px 0 26px"></div>
+  <div id="home-ticker" style="margin:-10px 0 18px"></div>
+  <div class="home-row">
+    <form class="card form join-card" data-join-form><h3 style="margin:0 0 4px">In a class?</h3><p class="muted small" style="margin:0 0 8px">Enter the code your teacher gives you.</p>
+      <div class="row"><input aria-label="Class code" maxlength="8" placeholder="e.g. K7M2QX" style="flex:1;text-transform:uppercase;letter-spacing:.1em"><button class="btn" type="submit">Join</button></div></form>
+    <div id="home-progress"></div>
+  </div>
   <h2>What's inside</h2>
   <div class="features">
     <button class="feature" data-go="learn"><h3>Money basics</h3><p>Eight lessons on needs and wants, budgets, saving goals, smart spending, UPI safety and borrowing.</p></button>
     <button class="feature" data-go="money"><h3>My money tracker</h3><p>Log your pocket money and spending, set a budget, save automatically and work towards goals.</p></button>
     <button class="feature" data-go="learn" data-track="invest"><h3>Investing lessons</h3><p>Stocks, risk, diversification, volatility and compound growth, each with a quick check.</p></button>
-    <button class="feature" data-go="portfolio"><h3>Practice portfolio</h3><p>Buy and sell with pretend money, skip ahead in time, and compare yourself with an index fund.</p></button>
+    <button class="feature" data-go="portfolio"><h3>Practice portfolio and real-stock challenge</h3><p>Practise with made-up companies, or invest pretend $10,000 in real companies at real prices and race the S&amp;P 500.</p></button>
+    <button class="feature" data-go="tools"><h3>Money tools</h3><p>Calculators for SIPs, saving goals, loan EMIs and inflation.</p></button>
     <button class="feature" data-go="research"><h3>Company research</h3><p>Search 8,800+ real companies in the US and India, from Tesla and IBM to Reliance and TCS.</p></button>
     <button class="feature" data-go="quiz"><h3>Three quizzes</h3><p>A before-and-after quiz to see how much you've learned, plus quizzes on money basics and spotting scams.</p></button>
     <a class="feature" href="guide/teens-guide-to-investing.pdf" download data-guide style="text-decoration:none"><h3>Free guide (PDF)</h3><p>The Teen's Guide to Investing: 10 pages on budgeting, risk, compounding, index funds and staying safe.</p></a>
   </div>
+  <div class="band"><div><h3 style="margin:0 0 4px">Teachers: run Pocket Money with your class</h3><p>A 25-minute activity. Students join with a code, no accounts or names, and you see class results live.</p></div><button class="btn alt" data-go="class">Classroom mode</button></div>
   <div class="band" id="home-account-band">
     <div><h3 style="margin:0 0 4px">Keep your progress everywhere</h3><p>Create a free account to save your lessons, money tracker and portfolio across your phone and laptop.</p></div>
     <button class="btn" data-open-login="signup">Create a free account</button>
@@ -117,7 +127,7 @@
 
 <!-- MY MONEY -->
 <section class="page" id="page-money">
-  <div class="page-head"><h2>My money</h2><p id="mm-intro">Keep track of the pocket money you get and what you spend it on.</p></div>
+  <div class="page-head"><h2>My money</h2><p id="mm-intro">Keep track of the pocket money you get and what you spend it on.</p><p class="small" style="margin:0"><a href="#tools" data-go="tools">Open the money tools</a>: SIP, saving goal, loan and inflation calculators.</p></div>
   <div class="pf-top" id="mm-stats"></div>
   <div class="mm-grid">
     <div class="stack">
@@ -191,6 +201,9 @@
 
 <!-- PORTFOLIO -->
 <section class="page" id="page-portfolio">
+  <div class="track-tabs" role="group" aria-label="Invest" style="margin-bottom:18px"><button data-pftab="practice" aria-pressed="true">Practice market</button><button data-pftab="challenge" aria-pressed="false">Real-stock challenge</button></div>
+  <div id="pf-challenge" hidden></div>
+  <div id="pf-practice">
   <div class="page-head"><h2>Your practice portfolio</h2><p>You start with $10,000 of pretend money. Buy some companies, then skip ahead in time to see what happens. These companies are made up and prices are simulated, so every run teaches something different. To look at real companies, use <a href="#research" data-go="research">Research</a>.</p></div>
   <div class="pf-top" id="pf-stats"></div>
   <div class="row" style="margin-bottom:16px">
@@ -224,7 +237,35 @@
       <div class="card"><h3>News this month</h3><ul class="news" id="pf-news"></ul></div>
     </div>
   </div>
+  </div>
 </section>
+
+<!-- TOOLS -->
+<section class="page" id="page-tools">
+  <div class="page-head"><h2>Money tools</h2><p>Quick calculators for real-life money decisions. They use simple assumptions, so treat the answers as estimates, not promises.</p></div>
+  <div class="tools-grid">
+    <div class="card form" data-tool="sip"><h3>SIP calculator</h3><p class="muted small">What investing a fixed amount every month could grow to.</p>
+      <label for="sip-amt">Every month (<span class="cur-sym">₹</span>)</label><input id="sip-amt" type="number" min="0" step="any" inputmode="decimal">
+      <div class="two"><div><label for="sip-yrs">For how many years</label><input id="sip-yrs" type="number" min="1" max="60" value="10"></div><div><label for="sip-rate">Yearly growth (%)</label><input id="sip-rate" type="number" min="0" max="30" step="0.1" value="10"></div></div>
+      <div id="sip-out" style="margin-top:12px"></div><p class="muted small" style="margin:6px 0 0">Real returns go up and down every year and can be negative. 10% is an assumption, not a promise.</p></div>
+    <div class="card form" data-tool="goal"><h3>Saving goal planner</h3><p class="muted small">How much to put aside to reach a goal on time.</p>
+      <label for="gp-target">Goal (<span class="cur-sym">₹</span>)</label><input id="gp-target" type="number" min="0" step="any" inputmode="decimal">
+      <div class="two"><div><label for="gp-months">In how many months</label><input id="gp-months" type="number" min="1" max="240" value="6"></div><div><label for="gp-have">Already saved (<span class="cur-sym">₹</span>)</label><input id="gp-have" type="number" min="0" step="any"></div></div>
+      <label for="gp-rate">Interest on your savings (% a year)</label><input id="gp-rate" type="number" min="0" max="20" step="0.1" value="3">
+      <div id="gp-out" style="margin-top:12px"></div></div>
+    <div class="card form" data-tool="emi"><h3>Loan and EMI calculator</h3><p class="muted small">What borrowing really costs.</p>
+      <label for="emi-amt">Amount borrowed (<span class="cur-sym">₹</span>)</label><input id="emi-amt" type="number" min="0" step="any" inputmode="decimal">
+      <div class="two"><div><label for="emi-rate">Interest (% a year)</label><input id="emi-rate" type="number" min="0" max="60" step="0.1" value="14"></div><div><label for="emi-months">Months to repay</label><input id="emi-months" type="number" min="1" max="360" value="12"></div></div>
+      <div id="emi-out" style="margin-top:12px"></div><p class="muted small" style="margin:6px 0 0">Try 42%, about what an unpaid credit card can cost in a year in India, to see the difference.</p></div>
+    <div class="card form" data-tool="inf"><h3>Inflation calculator</h3><p class="muted small">Why money kept as cash slowly buys less.</p>
+      <label for="inf-amt">Amount today (<span class="cur-sym">₹</span>)</label><input id="inf-amt" type="number" min="0" step="any" inputmode="decimal">
+      <div class="two"><div><label for="inf-yrs">Years from now</label><input id="inf-yrs" type="number" min="1" max="60" value="10"></div><div><label for="inf-rate">Inflation (% a year)</label><input id="inf-rate" type="number" min="0" max="30" step="0.1" value="5"></div></div>
+      <div id="inf-out" style="margin-top:12px"></div><p class="muted small" style="margin:6px 0 0">5% is an assumption. Real inflation changes from year to year.</p></div>
+  </div>
+</section>
+
+<!-- CLASSROOM (teachers) -->
+<section class="page" id="page-class"><div id="class-page"></div></section>
 
 <!-- RESEARCH -->
 <section class="page" id="page-research">
@@ -354,11 +395,14 @@
       <li><b>Email address</b>, to sign you in. If you use Google, we also receive your Google account ID and first name.</li>
       <li><b>First name</b> (optional) and <b>age group</b> (13–17 or 18+).</li>
       <li>If you're 13–17, a record that you confirmed your <b>parent or guardian agrees</b>.</li>
-      <li>Your <b>saved progress</b>: lessons, quiz scores, money tracker entries and goals, practice portfolio and company watchlist, so it works on all your devices.</li>
+      <li>Your <b>saved progress</b>: lessons, quiz scores, money tracker entries and goals, practice portfolio, real-stock challenge, XP and badges, and company watchlist, so it works on all your devices.</li>
       <li><b>Activity dates</b>: the days you used the site and when you were last active, so we can see how many people use Pocket Money.</li>
       <li><b>Feedback</b> you choose to send, like a star rating or comment.</li>
     </ul>
     <p>Your money tracker shows the amounts and notes you type. They're private to you: we only use them to show you your own tracker and to count, in total, how many people use the tracker.</p>
+
+    <h3>If you join a class (classroom mode)</h3>
+    <p>Students join with a code from their teacher, without an account or a name. Your browser makes up a random ID for the class. We record which class steps that ID finished (starting quiz, lesson, practice portfolio, exit question, after quiz) and the quiz scores. Your teacher only sees class totals and averages, never a list of students. If you enter the real-stock challenge in a class, the leaderboard shows a made-up nickname, like "Brave Otter 42". Teachers create classes with an adult account. Class results are deleted when the teacher deletes the class, or automatically after 12 months.</p>
 
     <h3>If you contact us</h3>
     <p>We keep your name, email and message so we can reply. We delete messages after 12 months.</p>
@@ -453,6 +497,7 @@
         <tr><td>pm_oauth (cookie)</td><td>Protects the "Continue with Google" step from being tampered with.</td><td>10 minutes</td></tr>
         <tr><td>Browser storage (i4t:…)</td><td>Saves your lessons, quiz, money tracker, portfolio, settings and that you've seen the cookie notice, on your device.</td><td>Until you clear it or sign out</td></tr>
         <tr><td>TradingView (third party)</td><td>The live price charts and ticker are shown by TradingView, which may set its own cookies inside them.</td><td>Set by TradingView</td></tr>
+        <tr><td>Browser storage (i4t:class)</td><td>Remembers which class you joined and the random ID for it, on this device only.</td><td>Until you leave the class</td></tr>
         <tr><td>Offline copy</td><td>Lets the site open without internet once you've visited, like an app.</td><td>Until you clear site data</td></tr>
       </tbody>
     </table></div>
@@ -489,6 +534,7 @@
     </div>
     <nav aria-label="Footer">
       <button data-go="about">About the founder</button>
+      <button data-go="class">For teachers</button>
       <button data-go="contact">Contact</button>
       <button data-go="privacy">Privacy</button>
       <button data-go="terms">Terms</button>

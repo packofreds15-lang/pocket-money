@@ -55,7 +55,7 @@ function renderTopicQuiz(key){
     quizState.topics = quizState.topics || {};
     var prev = quizState.topics[key];
     quizState.topics[key] = {best: Math.max(score, prev ? prev.best : 0), last: score, total: t.qs.length};
-    save("quiz", quizState);
+    save("quiz", quizState); emit("topic");
     if(ME && !ME.needsProfile) api("POST","/api/quiz",{kind:key, score:score, total:t.qs.length}).catch(function(){});
     this.style.display = "none";
     $("quiz-msg").innerHTML = 'You scored <b>'+score+'/'+t.qs.length+'</b>'+(prev && score > prev.best ? ': a new best!' : '.')+' <button class="btn alt small" id="quiz-again">Try again</button>';

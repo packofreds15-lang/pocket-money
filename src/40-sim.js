@@ -149,7 +149,7 @@ function trade(buy, all){
     msg.textContent="Sold "+money(Math.min(amt,own),2)+" of "+s+".";
   }
   pf.hist[pf.hist.length-1]=pfValue(pf.t);
-  savePf(); renderPortfolio();
+  savePf(); renderPortfolio(); emit("pfTrade");
 }
 $("t-buy").onclick=function(){ trade(true); };
 $("t-sell").onclick=function(){ trade(false); };
@@ -160,7 +160,7 @@ function advance(n){
     pf.hist.push(pfValue(pf.t));
     pf.bench.push(START_CASH*price("IDX",pf.t)/price("IDX",pf.start));
   }
-  savePf(); renderPortfolio();
+  savePf(); renderPortfolio(); emit("pfMonth");
   $("t-msg").textContent="";
 }
 $("pf-next").onclick=function(){ advance(1); };
@@ -170,4 +170,4 @@ $("pf-reset").onclick=function(){
   var keepT = pf.t; pf=fresh(); pf.t = pf.start = keepT;
   savePf(); renderPortfolio(); $("t-msg").textContent="Fresh start: $10,000 in cash.";
 };
-RENDER.portfolio = renderPortfolio;
+RENDER.portfolio = function(){ setPfTab(pfTab); };

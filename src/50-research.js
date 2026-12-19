@@ -209,6 +209,7 @@ function renderCompany(sym){
     locale:"en", colorTheme:tvTheme(), isTransparent:true, showVolume:false, chartType:"area", scalePosition:"right", scaleMode:"Normal",
     dateRanges:["1d|1","1m|30","12m|1D","60m|1W","all|1M"], hideDateRanges:false, lineWidth:2}, 420);
   if(API.ok) api("POST","/api/track/company",{symbol:sym}).catch(function(){});
+  emit("research",{sym:sym});
   if(!API.ok){
     var off = '<p class="muted">Price charts and financial figures load on the live Pocket Money site.</p>';
     $("co-price").innerHTML = '<h3>Five years in numbers</h3>'+off; $("co-fin").innerHTML = '<h3>Revenue and profit</h3>'+off; return;

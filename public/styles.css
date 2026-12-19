@@ -312,3 +312,34 @@ footer{border-top:1px solid var(--line);padding:26px 0 30px;font-size:.9rem;colo
 @media (min-width:701px){ .top .spacer{display:none} }
 @media (display-mode:standalone){ footer .install-note{display:none} }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* XP, badges, toasts */
+.xp-chip{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;font-weight:700;cursor:pointer;color:var(--ink);white-space:nowrap;font-size:.9rem}
+.xp-chip .xp-sep{width:1px;height:14px;background:var(--line)}
+.home-row{display:grid;grid-template-columns:minmax(260px,1fr) 2fr;gap:16px;align-items:start;margin-bottom:28px}
+.home-row>*{min-width:0}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.badge{border:1.5px dashed var(--line);border-radius:12px;padding:8px 10px;font-size:.85rem;opacity:.7}
+.badge.on{border-style:solid;border-color:var(--hl);background:color-mix(in srgb,var(--hl) 18%,var(--card));opacity:1}
+.badge .b-ico{float:right;font-size:1rem}
+.badge b{display:block}
+.badge small{color:var(--muted)}
+.toasts{position:fixed;top:72px;right:16px;z-index:60;display:grid;gap:8px;pointer-events:none}
+.toast{background:var(--ink);color:var(--paper);border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:grid;min-width:180px;transition:opacity .4s,transform .4s}
+.toast span{color:var(--hl);font-weight:700}
+.toast.out{opacity:0;transform:translateY(-6px)}
+/* classroom */
+.class-bar{position:sticky;top:60px;z-index:25;background:var(--hl);color:var(--hl-ink);border-bottom:1px solid var(--line)}
+.class-inner{display:flex;align-items:center;gap:12px;min-height:46px;flex-wrap:wrap}
+.class-steps{display:flex;gap:6px;list-style:none;margin:0;padding:6px 0;overflow-x:auto;flex:1}
+.class-steps button{background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:5px 12px;font-weight:700;cursor:pointer;white-space:nowrap;color:var(--hl-ink)}
+.class-steps button.done{background:#14213D;color:#fff}
+.class-bar .x{color:var(--hl-ink)}
+body.in-class #home-account-band,body.in-class .join-card{display:none}
+.big-code{font-family:var(--display);font-weight:800;font-size:clamp(2.6rem,9vw,4.6rem);letter-spacing:.12em;text-align:center;margin:10px 0}
+/* tools */
+.tools-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.tools-grid>*{min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:860px){ .home-row{grid-template-columns:1fr} }
+@media (max-width:700px){ .toasts{top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px));left:16px;right:16px} .class-bar{top:54px} .xp-chip{padding:4px 9px} .tools-grid{grid-template-columns:1fr} }

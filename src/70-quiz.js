@@ -53,17 +53,18 @@ function submitQuiz(){
     $("qf"+i).innerHTML=(ok?"<b>Right.</b> ":"<b>Not quite.</b> ")+esc(q.e);
   });
   quizState[quizMode]=score; quizState.total = QUIZ.length; save("quiz",quizState);
+  emit("quizMain",{kind:quizMode, score:score, total:QUIZ.length}); emit("quiz");
   if(ME && !ME.needsProfile) api("POST","/api/quiz",{kind:quizMode, score:score, total:QUIZ.length}).catch(function(){});
   $("quiz-submit").style.display="none";
   $("quiz-msg").innerHTML='You scored <b>'+score+'/'+QUIZ.length+'</b>. <button class="btn alt small" id="quiz-see">See my scores</button>';
   $("quiz-see").onclick=function(){ renderQuiz(); window.scrollTo(0,0); };
-  if(!ME && quizMode==="before") $("quiz-msg").insertAdjacentHTML("beforeend", ' <span class="muted">Sign in to keep your score and compare it later on any device.</span>');
+  if(!ME && !classState && quizMode==="before") $("quiz-msg").insertAdjacentHTML("beforeend", ' <span class="muted">Sign in to keep your score and compare it later on any device.</span>');
   renderFeedbackBox($("quiz-feedback"), quizMode === "after" ? "You've finished! How useful was Pocket Money?" : "How are you finding Pocket Money so far?");
 }
 
 /* ---------- feedback (star rating + comment) ---------- */
 function renderFeedbackBox(host, title){
-  if(!API.ok){ host.innerHTML = ""; return; }
+  if(!API.ok || classState){ host.innerHTML = classState ? '<div class="tip" style="margin-top:18px"><b>Next:</b> follow the steps in the class bar at the top.</div>' : ""; return; }
   var rating = 0;
   host.innerHTML = '<div class="card form" style="margin-top:22px"><h3>'+esc(title)+'</h3><div class="stars" role="group" aria-label="Rating from 1 to 5">'+
     [1,2,3,4,5].map(function(n){ return '<button type="button" data-star="'+n+'" aria-pressed="false" aria-label="'+n+' out of 5">'+n+'</button>'; }).join("")+

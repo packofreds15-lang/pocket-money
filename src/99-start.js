@@ -1,9 +1,11 @@
 /* ---------- start ---------- */
 var startHash = location.hash || "";
-if(startHash.indexOf("#login") !== 0) routeFromHash(); else show("home","");
+renderClassBar(); renderXpChip();
+var deferHash = startHash.indexOf("#login") === 0 || startHash.indexOf("#join") === 0;
+if(!deferHash) routeFromHash(); else show("home","");
 detectApi().then(loadMe).then(function(){
   renderFooterSocials();
-  if(startHash.indexOf("#login") === 0) routeFromHash();
+  if(deferHash) routeFromHash();
   else show(currentPage, currentArg, true);
   if(ME) afterSignIn();
 });

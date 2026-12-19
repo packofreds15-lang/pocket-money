@@ -11,13 +11,14 @@
 //   DEV_INSECURE_LOGIN    "1" enables a test login, only ever on localhost. Never set this on the live site.
 
 import { SCHEMA } from "./schema.js";
-import { getPrices, getFinancials } from "./stocks.js";
+import { getPrices, getFinancials, getQuotes } from "./stocks.js";
+import * as classes from "./classes.js";
 
 const DAY = 86400;
 const SESSION_DAYS = 30;
 const COOKIE = "pm_session";
 const MAX_STATE_BYTES = 300_000;
-const STATE_KEYS = new Set(["lessons", "quiz", "pf", "money", "watchlist", "prefs"]);
+const STATE_KEYS = new Set(["lessons", "quiz", "pf", "money", "watchlist", "prefs", "xp", "challenge"]);
 const AGE_BANDS = new Set(["13-17", "18+"]);
 const TERMS_VERSION = "2026-10";
 
@@ -169,6 +170,9 @@ async function deleteUser(env, id) {
     env.DB.prepare(`DELETE FROM feedback WHERE user_id = ?1`).bind(id),
     env.DB.prepare(`DELETE FROM activity WHERE user_id = ?1`).bind(id),
     env.DB.prepare(`UPDATE messages SET user_id = NULL WHERE user_id = ?1`).bind(id),
+    env.DB.prepare(`DELETE FROM class_events WHERE class_id IN (SELECT id FROM classes WHERE owner_id = ?1)`).bind(id),
+    env.DB.prepare(`DELETE FROM challenge_entries WHERE class_id IN (SELECT id FROM classes WHERE owner_id = ?1)`).bind(id),
+    env.DB.prepare(`DELETE FROM classes WHERE owner_id = ?1`).bind(id),
     env.DB.prepare(`DELETE FROM users WHERE id = ?1`).bind(id),
   ]);
 }
@@ -459,6 +463,9 @@ async function housekeeping(env) {
     env.DB.prepare(`DELETE FROM messages WHERE created_at < ?1`).bind(t - 365 * DAY),
     env.DB.prepare(`DELETE FROM rate_limits WHERE window_start < ?1`).bind(t - 2 * DAY),
     env.DB.prepare(`DELETE FROM sessions WHERE expires_at < ?1`).bind(t),
+    env.DB.prepare(`DELETE FROM class_events WHERE class_id IN (SELECT id FROM classes WHERE created_at < ?1)`).bind(t - 365 * DAY),
+    env.DB.prepare(`DELETE FROM challenge_entries WHERE class_id IN (SELECT id FROM classes WHERE created_at < ?1)`).bind(t - 365 * DAY),
+    env.DB.prepare(`DELETE FROM classes WHERE created_at < ?1`).bind(t - 365 * DAY),
   ]);
   const { results } = await env.DB.prepare(`SELECT id FROM users WHERE last_active < ?1 LIMIT 50`).bind(t - 730 * DAY).all();
   for (const u of results) await deleteUser(env, u.id);
@@ -631,6 +638,19 @@ export async function handleApi(request, env, ctx = {}) {
       return json(await fn(sym, env, ctx), 200, { "cache-control": "public, max-age=3600" });
     }
     if (path.startsWith("/api/stock/")) return err(404, "not_found", "Unknown company symbol.");
+    if (path === "/api/quotes" && method === "GET") {
+      const syms = String(url.searchParams.get("s") || "").toUpperCase().split(",").filter(Boolean);
+      return json(await getQuotes(syms, ctx), 200, { "cache-control": "public, max-age=300" });
+    }
+    const h = { json, err, cleanText, rateLimit, isAdmin: false };
+    m = path.match(/^\/api\/classes\/([A-Za-z0-9]{6})(\/(event|challenge|leaderboard))?$/);
+    if (m) {
+      const code = m[1], sub = m[3];
+      if (!sub && method === "GET") return classes.classInfo(env, code, h);
+      if (sub === "event" && method === "POST") return classes.classEvent(env, code, await readJson(request, 1000), h, await ipKey(request));
+      if (sub === "challenge" && method === "POST") return classes.postChallenge(env, code, await readJson(request, 1000), h, await ipKey(request));
+      if (sub === "leaderboard" && method === "GET") return classes.leaderboard(env, code, h);
+    }
     if (path === "/api/config" && method === "GET") {
       return json({ google: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), email: !!(env.RESEND_API_KEY && env.EMAIL_FROM),
         dev: env.DEV_INSECURE_LOGIN === "1" && ["localhost", "127.0.0.1"].includes(url.hostname),
@@ -670,6 +690,16 @@ export async function handleApi(request, env, ctx = {}) {
     m = path.match(/^\/api\/state\/([a-z]+)$/);
     if (m && method === "PUT") return putState(request, env, user, m[1]);
     if (path === "/api/quiz" && method === "POST") return quiz(request, env, user);
+
+    // Classroom mode (teacher side)
+    const th = { json, err, cleanText, rateLimit, isAdmin: adminEmails(env).includes(user.email) };
+    if (path === "/api/classes" && method === "POST") return classes.createClass(env, user, await readJson(request, 1000), th);
+    if (path === "/api/classes" && method === "GET") return json({ classes: await classes.myClasses(env, user) });
+    m = path.match(/^\/api\/classes\/([A-Za-z0-9]{6})\/(results|close)$/);
+    if (m && m[2] === "results" && method === "GET") return classes.classResults(env, m[1], user, th);
+    if (m && m[2] === "close" && method === "POST") return classes.setClosed(env, m[1], user, await readJson(request, 200), th);
+    m = path.match(/^\/api\/classes\/([A-Za-z0-9]{6})$/);
+    if (m && method === "DELETE") return classes.deleteClass(env, m[1], user, th);
 
     // Admin only
     if (path.startsWith("/api/admin") || (path === "/api/content/founder" && method === "PUT")) {

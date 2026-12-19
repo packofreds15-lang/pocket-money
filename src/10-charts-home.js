@@ -91,5 +91,5 @@ function renderCalc(){
 $("c-amt").addEventListener("input", renderCalc);
 $("c-age").addEventListener("input", renderCalc);
 var homeTickerOn = false;
-RENDER.home = function(){ renderCalc(); if(!homeTickerOn){ homeTickerOn = true; mountTicker($("home-ticker")); } };
+RENDER.home = function(){ renderCalc(); $("home-progress").innerHTML = XP.total ? progressCard() : ""; if(!homeTickerOn){ homeTickerOn = true; mountTicker($("home-ticker")); } };
 RELOADERS.push(function(){ calcCur = null; });

@@ -29,7 +29,7 @@ if (process.env.MOCK_UPSTREAM === "1") {
       const now = Math.floor(Date.now() / 1000), ts = [], close = [];
       let p = 100;
       for (let i = 260; i >= 0; i--) { ts.push(now - i * 7 * 86400); p *= 1 + 0.003 + 0.04 * Math.sin(i * 1.7); close.push(+p.toFixed(2)); }
-      return Response.json({ chart: { result: [{ meta: { currency: sym.endsWith(".NS") ? "INR" : "USD", exchangeName: "TEST" }, timestamp: ts, indicators: { quote: [{ close }], adjclose: [{ adjclose: close }] } }] } });
+      return Response.json({ chart: { result: [{ meta: { currency: sym.endsWith(".NS") ? "INR" : "USD", exchangeName: "TEST", regularMarketPrice: sym === "SPY" ? 600 : close[close.length - 1], chartPreviousClose: close[close.length - 2], regularMarketTime: now }, timestamp: ts, indicators: { quote: [{ close }], adjclose: [{ adjclose: close }] } }] } });
     }
     if (url.includes("fundamentals-timeseries")) {
       const yrs = ["2022-12-31", "2023-12-31", "2024-12-31", "2025-12-31"];

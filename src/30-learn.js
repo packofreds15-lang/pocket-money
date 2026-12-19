@@ -175,7 +175,7 @@ function renderLesson(){
       document.querySelectorAll("#lesson .opt").forEach(function(x){ x.classList.remove("right","wrong"); });
       b.classList.add(ok?"right":"wrong");
       $("lesson-fb").innerHTML = (ok?"<b>Right.</b> ":"<b>Not quite.</b> ")+esc(l.q.e);
-      if(ok && !lessonState.done[t+"-"+i]){ lessonState.done[t+"-"+i]=true; save("lessons",lessonState); renderLessonList(); }
+      if(ok && !lessonState.done[t+"-"+i]){ lessonState.done[t+"-"+i]=true; save("lessons",lessonState); renderLessonList(); emit("lessonKey",{key:t+"-"+i}); emit("lesson"); }
     });
   });
   var move = function(d){ lessonState.cur[t] = i+d; save("lessons",lessonState); renderLessonList(); renderLesson(); window.scrollTo(0,0); };

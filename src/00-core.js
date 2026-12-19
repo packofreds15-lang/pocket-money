@@ -9,7 +9,7 @@ function setMsg(el, text, kind){ el.textContent = text || ""; el.className = "ms
 function fmtDate(sec){ return new Date(sec*1000).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); }
 
 /* ---------- storage, with sync to your account when signed in ---------- */
-var SYNC_KEYS = ["lessons","quiz","pf","money","watchlist","prefs"];
+var SYNC_KEYS = ["lessons","quiz","pf","money","watchlist","prefs","xp","challenge"];
 function rawGet(k){ try{ return localStorage.getItem("i4t:"+k); }catch(e){ return null; } }
 function rawSet(k,v){ try{ if(v==null) localStorage.removeItem("i4t:"+k); else localStorage.setItem("i4t:"+k, v); }catch(e){} }
 function load(k, d){ var v = rawGet(k); if(!v) return d; try{ return JSON.parse(v); }catch(e){ return d; } }
@@ -84,7 +84,7 @@ function trackPage(p){
 }
 
 /* ---------- pages and navigation ---------- */
-var PAGES = ["home","learn","money","portfolio","research","quiz","guide","about","contact","account","admin","privacy","terms","cookies","disclaimer"];
+var PAGES = ["home","learn","money","tools","portfolio","research","quiz","guide","class","about","contact","account","admin","privacy","terms","cookies","disclaimer"];
 var RENDER = {};
 var currentPage = "home", currentArg = "";
 function go(p, arg, noScroll){
@@ -104,11 +104,12 @@ function show(p, arg, noScroll){
   trackPage(p);
   if(!noScroll) window.scrollTo(0,0);
 }
-var TITLES = {learn:"Lessons",money:"My money",portfolio:"Practice portfolio",research:"Research",quiz:"Quiz",guide:"Cheat sheet",
+var TITLES = {learn:"Lessons",money:"My money",tools:"Money tools","class":"Classroom mode",portfolio:"Invest",research:"Research",quiz:"Quiz",guide:"Cheat sheet",
   about:"About",contact:"Contact",account:"Your account",admin:"Admin",privacy:"Privacy policy",terms:"Terms of use",cookies:"Cookies",disclaimer:"Disclaimer"};
 function routeFromHash(){
   var h = (location.hash || "#home").slice(1), parts = h.split("/"), p = parts[0], arg = parts.slice(1).join("/");
   if(p !== "login"){ var d = document.getElementById("login-dlg"); if(d && d.open) d.close(); }
+  if(p === "join"){ try{ history.replaceState(null,"","#home"); }catch(e){} show("home",""); joinFlow(arg); return; }
   if(p === "login"){ try{ history.replaceState(null,"","#home"); }catch(e){} show("home",""); openLogin("message", arg); return; }
   show(PAGES.indexOf(p) >= 0 ? p : "home", decodeURIComponent(arg || ""));
 }

@@ -147,6 +147,37 @@ ok(ex.account.email === "teen@example.com" && ex.quizAttempts.length === 3 && ex
 ok((await teen.req("/api/me", { method: "DELETE" })).status === 200, "delete account");
 ok((await (await admin.req("/api/admin/users")).json()).users.length === 1, "deleted user gone");
 
+// Classroom mode
+let cr = await admin.req("/api/classes", { method: "POST", json: { name: "9B Economics" } });
+const cls = await cr.json();
+ok(cr.status === 200 && /^[A-Z0-9]{6}$/.test(cls.code), "teacher creates class " + JSON.stringify(cls));
+const info = await (await anon.req("/api/classes/" + cls.code)).json();
+ok(info.name === "9B Economics" && info.open, "class info public");
+ok((await anon.req("/api/classes/ZZZZZZ")).status === 404, "unknown class code");
+const sA = "a".repeat(20), sB = "b".repeat(20), sC = "c".repeat(20);
+const ev = (id, kind, score, total) => anon.req(`/api/classes/${cls.code}/event`, { method: "POST", json: { anonId: id, kind, score, total } });
+await ev(sA, "joined"); await ev(sA, "before", 4, 10); await ev(sA, "before", 9, 10); await ev(sA, "lesson"); await ev(sA, "portfolio"); await ev(sA, "exit", 1, 1); await ev(sA, "after", 7, 10);
+await ev(sB, "before", 6, 10); await ev(sB, "exit", 0, 1); await ev(sB, "after", 8, 10);
+await ev(sC, "joined");
+ok((await ev("bad id!", "joined")).status === 400, "bad student id rejected");
+ok((await ev(sA, "before", 11, 10)).status === 400, "bad class score rejected");
+await anon.req(`/api/classes/${cls.code}/challenge`, { method: "POST", json: { anonId: sA, nickname: "Brave Otter 42", pct: 3.5 } });
+ok((await anon.req(`/api/classes/${cls.code}/challenge`, { method: "POST", json: { anonId: sB, nickname: "Riya Sharma", pct: 9 } })).status === 400, "real-looking names refused on leaderboard");
+const lb = await (await anon.req(`/api/classes/${cls.code}/leaderboard`)).json();
+ok(lb.entries.length === 1 && lb.entries[0].nickname === "Brave Otter 42", "leaderboard");
+const res = await (await admin.req(`/api/classes/${cls.code}/results`)).json();
+ok(res.joined === 3 && res.before === 2 && res.pairs === 2 && Math.abs(res.avgBefore - 5) < 1e-9 && Math.abs(res.avgAfter - 7.5) < 1e-9 && res.improved === 2 && res.exitAnswered === 2 && res.exitCorrect === 1 && res.lesson === 1, "class results " + JSON.stringify(res));
+ok((await anon.req(`/api/classes/${cls.code}/results`)).status === 401, "results need sign-in");
+const mine = await (await admin.req("/api/classes")).json();
+ok(mine.classes.length === 1 && mine.classes[0].joined === 3, "my classes");
+await admin.req(`/api/classes/${cls.code}/close`, { method: "POST", json: { closed: true } });
+ok((await ev(sA, "after", 9, 10)).status === 410, "closed class refuses events");
+ok((await admin.req(`/api/classes/${cls.code}`, { method: "DELETE" })).status === 200 && (await anon.req("/api/classes/" + cls.code)).status === 404, "delete class");
+
+// Quotes for the challenge
+const qs = await (await anon.req("/api/quotes?s=AAPL,SPY,RELIANCE.NS")).json();
+ok(qs.quotes.AAPL && qs.quotes.AAPL.price > 0 && qs.quotes.SPY.price === 600 && !qs.quotes["RELIANCE.NS"], "quotes, US only " + JSON.stringify(Object.keys(qs.quotes)));
+
 // Rate limit on sign-in emails
 let last;
 for (let i = 0; i < 6; i++) last = await anon.req("/api/auth/email/start", { method: "POST", json: { email: "spam@example.com" } });

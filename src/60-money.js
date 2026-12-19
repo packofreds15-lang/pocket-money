@@ -165,7 +165,7 @@ $("mm-add").onclick=function(){
   amt = r2(amt);
   MM.tx.push({id:uid(), ts:Date.now(), type:mmType, amt:amt, cat:$("mm-cat").value, nw: mmType==="out" ? (nwEl?nwEl.value:"want") : null, note:$("mm-note").value.trim().slice(0,60), date:date});
   var auto = mmType==="in" ? autoSave(amt) : 0;
-  saveMM();
+  saveMM(); emit("money");
   var text = (mmType==="in"?"Added ":"Logged ")+cm(amt)+(mmType==="in"?" coming in.":" spent.");
   if(auto) text += " "+cm(auto.amt)+" went straight to "+auto.goal+".";
   if(mmType==="out" && mmBalance()<0) text += " Heads up: that's more than you've logged coming in. If you had money before, add it under Money in → Money I already had.";
@@ -185,7 +185,7 @@ $("mm-gadd").onclick=function(){
   if(!(t>0)){ setMsg(msg,"Enter how much it costs.","err"); return; }
   if(d && d <= today()){ setMsg(msg,"Pick a date in the future, or leave it empty.","err"); return; }
   var g = {id:uid(), name:n, target:r2(t), saved:0, date:d||""};
-  MM.goals.push(g); if(!MM.auto.goal) MM.auto.goal = g.id; saveMM();
+  MM.goals.push(g); if(!MM.auto.goal) MM.auto.goal = g.id; saveMM(); emit("goal");
   $("mm-gname").value=""; $("mm-gtarget").value=""; $("mm-gdate").value="";
   setMsg(msg,"Goal added. Put money in whenever you can, or turn on automatic saving.","good");
   renderMoney();
@@ -203,7 +203,9 @@ $("mm-goals").addEventListener("click", function(e){
   if(!(a>0)){ setMsg(msg,"Type an amount next to the goal first.","err"); return; }
   if(b.dataset.gput){
     var bal=mmBalance(); if(a>bal+0.001){ setMsg(msg,"You only have "+cm(Math.max(0,bal))+" to spend right now.","err"); return; }
+    var wasDone = g.saved >= g.target - 0.001;
     g.saved=r2(g.saved+a); setMsg(msg,"Put "+cm(a)+" toward "+g.name+".","good");
+    if(!wasDone && g.saved >= g.target - 0.001){ saveMM(); emit("goalDone"); }
   } else {
     if(a>g.saved+0.001){ setMsg(msg,"There's only "+cm(g.saved)+" in that goal.","err"); return; }
     g.saved=r2(g.saved-a); setMsg(msg,"Took "+cm(a)+" out of "+g.name+".","good");
@@ -218,7 +220,7 @@ $("mm-save-settings").onclick = function(){
   MM.auto = {pct: +$("mm-autopct").value, goal: $("mm-autogoal").value};
   var changed = f !== MM.recur.freq || +$("mm-rday").value !== +MM.recur.day || r2(ra||0) !== MM.recur.amt;
   MM.recur = f ? {amt:r2(ra), freq:f, day:+$("mm-rday").value, last: changed ? today() : (MM.recur.last || today())} : {amt:0, freq:"", day:0, last:""};
-  saveMM(); calcCur = null;
+  saveMM(); calcCur = null; if(MM.budget > 0) emit("budget");
   var parts = ["Saved."];
   if(MM.auto.pct && !MM.goals.length) parts.push("Add a goal so automatic saving has somewhere to go.");
   if(MM.recur.freq) parts.push("Next pocket money will be added on "+nextRecurringDate()+".");

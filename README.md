@@ -62,6 +62,12 @@ Sign in with your admin email. Open **Me → Open admin panel → Founder page**
 
 ---
 
+## Classroom mode, challenge, tools and badges
+- **Classroom mode** (`#class`, linked as "For teachers" in the footer): a signed-in adult creates a class and gets a 6-character code. Students enter it on the home page, or open `/#join/CODE`. They need no account and give no name. A bar at the top guides them through the steps: starting quiz, diversification lesson, practice portfolio, exit question, then the after quiz. The teacher's dashboard updates every 15 seconds with class totals only, and can be downloaded as a CSV.
+- **Real-stock challenge** (Invest → Real-stock challenge): pretend $10,000 in real US-listed companies at real prices, measured against the S&P 500. India's NSE doesn't allow its data to be used for pretend trading, so Indian-listed shares aren't included. Inside a class, students appear on a leaderboard under made-up nicknames.
+- **Money tools** (`#tools`): SIP, saving goal, loan/EMI and inflation calculators.
+- **XP, streaks and badges:** points for lessons, quizzes, tracking money, research and the challenge, with 16 badges. They're synced to the account when signed in.
+
 ## Live prices, data updates and checks
 - **Live prices:** company pages and the Research and home pages use free TradingView widgets, which show prices delayed by up to 15–20 minutes. Indian companies are shown from their BSE listing. Keep the "Market data by TradingView" link.
 - **Company list:** refreshed automatically every Monday by `.github/workflows/refresh-data.yml`. To refresh now, go to GitHub → **Actions → Refresh company data → Run workflow**. Each refresh commits to GitHub, and Cloudflare redeploys by itself. If the run fails with a permissions error, go to GitHub → **Settings → Actions → General → Workflow permissions** and choose **Read and write permissions**.

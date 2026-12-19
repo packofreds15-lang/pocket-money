@@ -94,3 +94,42 @@ export async function getFinancials(symbol, env, ctx) {
     return { ok: false, reason: "unavailable" };
   }
 }
+
+// ---------- latest prices for the real-stock challenge (US-listed companies only) ----------
+// Indian exchange data isn't used for pretend trading: NSE's data policy doesn't allow it.
+export function parseQuote(data) {
+  const m = data?.chart?.result?.[0]?.meta;
+  if (!m || !(m.regularMarketPrice > 0)) return null;
+  return {
+    price: round(m.regularMarketPrice),
+    prevClose: round(m.chartPreviousClose || m.previousClose || m.regularMarketPrice),
+    currency: m.currency || "USD",
+    asOf: m.regularMarketTime ? new Date(m.regularMarketTime * 1000).toISOString() : null,
+  };
+}
+export function parseStooq(csv) {
+  // Symbol,Date,Time,Close
+  const line = String(csv).trim().split("\n")[1];
+  if (!line) return null;
+  const [, date, time, close] = line.split(",");
+  const price = Number(close);
+  if (!(price > 0)) return null;
+  return { price: round(price), prevClose: round(price), currency: "USD", asOf: `${date}T${time || "00:00:00"}Z` };
+}
+async function quoteOne(symbol, ctx) {
+  try {
+    const q = parseQuote(await cachedFetchJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=5d&interval=1d`, 600, ctx));
+    if (q) return q;
+  } catch {}
+  try { // backup source
+    const r = await fetch(`https://stooq.com/q/l/?s=${encodeURIComponent(symbol.toLowerCase().replace(/\./g, "-"))}.us&f=sd2t2c&h&e=csv`, { headers: { "user-agent": UA } });
+    if (r.ok) return parseStooq(await r.text());
+  } catch {}
+  return null;
+}
+export async function getQuotes(symbols, ctx) {
+  const list = [...new Set(symbols)].filter((s) => /^[A-Z][A-Z0-9.\-]{0,9}$/.test(s) && !s.endsWith(".NS")).slice(0, 20);
+  const out = {};
+  await Promise.all(list.map(async (s) => { const q = await quoteOne(s, ctx); if (q) out[s] = q; }));
+  return { quotes: out };
+}

@@ -34,4 +34,14 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS company_views(day TEXT NOT NULL, symbol TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(day, symbol))`,
   `CREATE TABLE IF NOT EXISTS site_content(key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS rate_limits(key TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS classes(
+    id TEXT PRIMARY KEY, code TEXT UNIQUE NOT NULL, name TEXT NOT NULL, owner_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL, closed INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS classes_owner ON classes(owner_id)`,
+  `CREATE TABLE IF NOT EXISTS class_events(
+    class_id TEXT NOT NULL, anon_id TEXT NOT NULL, kind TEXT NOT NULL, score INTEGER, total INTEGER, created_at INTEGER NOT NULL,
+    PRIMARY KEY(class_id, anon_id, kind))`,
+  `CREATE TABLE IF NOT EXISTS challenge_entries(
+    class_id TEXT NOT NULL, anon_id TEXT NOT NULL, nickname TEXT NOT NULL, pct REAL NOT NULL, updated_at INTEGER NOT NULL,
+    PRIMARY KEY(class_id, anon_id))`,
 ];

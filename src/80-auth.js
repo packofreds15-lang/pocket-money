@@ -166,7 +166,7 @@ function renderAccount(){
       .catch(function(e){ alert(e.message); });
   };
 }
-RENDER.account = renderAccount;
+RENDER.account = function(){ renderAccount(); $("account").insertAdjacentHTML("beforeend", '<div style="margin-top:16px;max-width:960px">'+progressCard()+'</div>'); };
 
 /* ---------- founder page ---------- */
 var FOUNDER_DEFAULT = {

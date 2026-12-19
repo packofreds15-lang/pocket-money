@@ -13,7 +13,7 @@ function setMsg(el, text, kind){ el.textContent = text || ""; el.className = "ms
 function fmtDate(sec){ return new Date(sec*1000).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); }
 
 /* ---------- storage, with sync to your account when signed in ---------- */
-var SYNC_KEYS = ["lessons","quiz","pf","money","watchlist","prefs"];
+var SYNC_KEYS = ["lessons","quiz","pf","money","watchlist","prefs","xp","challenge"];
 function rawGet(k){ try{ return localStorage.getItem("i4t:"+k); }catch(e){ return null; } }
 function rawSet(k,v){ try{ if(v==null) localStorage.removeItem("i4t:"+k); else localStorage.setItem("i4t:"+k, v); }catch(e){} }
 function load(k, d){ var v = rawGet(k); if(!v) return d; try{ return JSON.parse(v); }catch(e){ return d; } }
@@ -88,7 +88,7 @@ function trackPage(p){
 }
 
 /* ---------- pages and navigation ---------- */
-var PAGES = ["home","learn","money","portfolio","research","quiz","guide","about","contact","account","admin","privacy","terms","cookies","disclaimer"];
+var PAGES = ["home","learn","money","tools","portfolio","research","quiz","guide","class","about","contact","account","admin","privacy","terms","cookies","disclaimer"];
 var RENDER = {};
 var currentPage = "home", currentArg = "";
 function go(p, arg, noScroll){
@@ -108,11 +108,12 @@ function show(p, arg, noScroll){
   trackPage(p);
   if(!noScroll) window.scrollTo(0,0);
 }
-var TITLES = {learn:"Lessons",money:"My money",portfolio:"Practice portfolio",research:"Research",quiz:"Quiz",guide:"Cheat sheet",
+var TITLES = {learn:"Lessons",money:"My money",tools:"Money tools","class":"Classroom mode",portfolio:"Invest",research:"Research",quiz:"Quiz",guide:"Cheat sheet",
   about:"About",contact:"Contact",account:"Your account",admin:"Admin",privacy:"Privacy policy",terms:"Terms of use",cookies:"Cookies",disclaimer:"Disclaimer"};
 function routeFromHash(){
   var h = (location.hash || "#home").slice(1), parts = h.split("/"), p = parts[0], arg = parts.slice(1).join("/");
   if(p !== "login"){ var d = document.getElementById("login-dlg"); if(d && d.open) d.close(); }
+  if(p === "join"){ try{ history.replaceState(null,"","#home"); }catch(e){} show("home",""); joinFlow(arg); return; }
   if(p === "login"){ try{ history.replaceState(null,"","#home"); }catch(e){} show("home",""); openLogin("message", arg); return; }
   show(PAGES.indexOf(p) >= 0 ? p : "home", decodeURIComponent(arg || ""));
 }
@@ -242,7 +243,7 @@ function renderCalc(){
 $("c-amt").addEventListener("input", renderCalc);
 $("c-age").addEventListener("input", renderCalc);
 var homeTickerOn = false;
-RENDER.home = function(){ renderCalc(); if(!homeTickerOn){ homeTickerOn = true; mountTicker($("home-ticker")); } };
+RENDER.home = function(){ renderCalc(); $("home-progress").innerHTML = XP.total ? progressCard() : ""; if(!homeTickerOn){ homeTickerOn = true; mountTicker($("home-ticker")); } };
 RELOADERS.push(function(){ calcCur = null; });
 
 /* ===== 30-learn.js ===== */
@@ -423,7 +424,7 @@ function renderLesson(){
       document.querySelectorAll("#lesson .opt").forEach(function(x){ x.classList.remove("right","wrong"); });
       b.classList.add(ok?"right":"wrong");
       $("lesson-fb").innerHTML = (ok?"<b>Right.</b> ":"<b>Not quite.</b> ")+esc(l.q.e);
-      if(ok && !lessonState.done[t+"-"+i]){ lessonState.done[t+"-"+i]=true; save("lessons",lessonState); renderLessonList(); }
+      if(ok && !lessonState.done[t+"-"+i]){ lessonState.done[t+"-"+i]=true; save("lessons",lessonState); renderLessonList(); emit("lessonKey",{key:t+"-"+i}); emit("lesson"); }
     });
   });
   var move = function(d){ lessonState.cur[t] = i+d; save("lessons",lessonState); renderLessonList(); renderLesson(); window.scrollTo(0,0); };
@@ -598,7 +599,7 @@ function trade(buy, all){
     msg.textContent="Sold "+money(Math.min(amt,own),2)+" of "+s+".";
   }
   pf.hist[pf.hist.length-1]=pfValue(pf.t);
-  savePf(); renderPortfolio();
+  savePf(); renderPortfolio(); emit("pfTrade");
 }
 $("t-buy").onclick=function(){ trade(true); };
 $("t-sell").onclick=function(){ trade(false); };
@@ -609,7 +610,7 @@ function advance(n){
     pf.hist.push(pfValue(pf.t));
     pf.bench.push(START_CASH*price("IDX",pf.t)/price("IDX",pf.start));
   }
-  savePf(); renderPortfolio();
+  savePf(); renderPortfolio(); emit("pfMonth");
   $("t-msg").textContent="";
 }
 $("pf-next").onclick=function(){ advance(1); };
@@ -619,7 +620,7 @@ $("pf-reset").onclick=function(){
   var keepT = pf.t; pf=fresh(); pf.t = pf.start = keepT;
   savePf(); renderPortfolio(); $("t-msg").textContent="Fresh start: $10,000 in cash.";
 };
-RENDER.portfolio = renderPortfolio;
+RENDER.portfolio = function(){ setPfTab(pfTab); };
 
 /* ===== 50-research.js ===== */
 /* ---------- research: real companies ---------- */
@@ -833,6 +834,7 @@ function renderCompany(sym){
     locale:"en", colorTheme:tvTheme(), isTransparent:true, showVolume:false, chartType:"area", scalePosition:"right", scaleMode:"Normal",
     dateRanges:["1d|1","1m|30","12m|1D","60m|1W","all|1M"], hideDateRanges:false, lineWidth:2}, 420);
   if(API.ok) api("POST","/api/track/company",{symbol:sym}).catch(function(){});
+  emit("research",{sym:sym});
   if(!API.ok){
     var off = '<p class="muted">Price charts and financial figures load on the live Pocket Money site.</p>';
     $("co-price").innerHTML = '<h3>Five years in numbers</h3>'+off; $("co-fin").innerHTML = '<h3>Revenue and profit</h3>'+off; return;
@@ -1072,7 +1074,7 @@ $("mm-add").onclick=function(){
   amt = r2(amt);
   MM.tx.push({id:uid(), ts:Date.now(), type:mmType, amt:amt, cat:$("mm-cat").value, nw: mmType==="out" ? (nwEl?nwEl.value:"want") : null, note:$("mm-note").value.trim().slice(0,60), date:date});
   var auto = mmType==="in" ? autoSave(amt) : 0;
-  saveMM();
+  saveMM(); emit("money");
   var text = (mmType==="in"?"Added ":"Logged ")+cm(amt)+(mmType==="in"?" coming in.":" spent.");
   if(auto) text += " "+cm(auto.amt)+" went straight to "+auto.goal+".";
   if(mmType==="out" && mmBalance()<0) text += " Heads up: that's more than you've logged coming in. If you had money before, add it under Money in → Money I already had.";
@@ -1092,7 +1094,7 @@ $("mm-gadd").onclick=function(){
   if(!(t>0)){ setMsg(msg,"Enter how much it costs.","err"); return; }
   if(d && d <= today()){ setMsg(msg,"Pick a date in the future, or leave it empty.","err"); return; }
   var g = {id:uid(), name:n, target:r2(t), saved:0, date:d||""};
-  MM.goals.push(g); if(!MM.auto.goal) MM.auto.goal = g.id; saveMM();
+  MM.goals.push(g); if(!MM.auto.goal) MM.auto.goal = g.id; saveMM(); emit("goal");
   $("mm-gname").value=""; $("mm-gtarget").value=""; $("mm-gdate").value="";
   setMsg(msg,"Goal added. Put money in whenever you can, or turn on automatic saving.","good");
   renderMoney();
@@ -1110,7 +1112,9 @@ $("mm-goals").addEventListener("click", function(e){
   if(!(a>0)){ setMsg(msg,"Type an amount next to the goal first.","err"); return; }
   if(b.dataset.gput){
     var bal=mmBalance(); if(a>bal+0.001){ setMsg(msg,"You only have "+cm(Math.max(0,bal))+" to spend right now.","err"); return; }
+    var wasDone = g.saved >= g.target - 0.001;
     g.saved=r2(g.saved+a); setMsg(msg,"Put "+cm(a)+" toward "+g.name+".","good");
+    if(!wasDone && g.saved >= g.target - 0.001){ saveMM(); emit("goalDone"); }
   } else {
     if(a>g.saved+0.001){ setMsg(msg,"There's only "+cm(g.saved)+" in that goal.","err"); return; }
     g.saved=r2(g.saved-a); setMsg(msg,"Took "+cm(a)+" out of "+g.name+".","good");
@@ -1125,7 +1129,7 @@ $("mm-save-settings").onclick = function(){
   MM.auto = {pct: +$("mm-autopct").value, goal: $("mm-autogoal").value};
   var changed = f !== MM.recur.freq || +$("mm-rday").value !== +MM.recur.day || r2(ra||0) !== MM.recur.amt;
   MM.recur = f ? {amt:r2(ra), freq:f, day:+$("mm-rday").value, last: changed ? today() : (MM.recur.last || today())} : {amt:0, freq:"", day:0, last:""};
-  saveMM(); calcCur = null;
+  saveMM(); calcCur = null; if(MM.budget > 0) emit("budget");
   var parts = ["Saved."];
   if(MM.auto.pct && !MM.goals.length) parts.push("Add a goal so automatic saving has somewhere to go.");
   if(MM.recur.freq) parts.push("Next pocket money will be added on "+nextRecurringDate()+".");
@@ -1196,17 +1200,18 @@ function submitQuiz(){
     $("qf"+i).innerHTML=(ok?"<b>Right.</b> ":"<b>Not quite.</b> ")+esc(q.e);
   });
   quizState[quizMode]=score; quizState.total = QUIZ.length; save("quiz",quizState);
+  emit("quizMain",{kind:quizMode, score:score, total:QUIZ.length}); emit("quiz");
   if(ME && !ME.needsProfile) api("POST","/api/quiz",{kind:quizMode, score:score, total:QUIZ.length}).catch(function(){});
   $("quiz-submit").style.display="none";
   $("quiz-msg").innerHTML='You scored <b>'+score+'/'+QUIZ.length+'</b>. <button class="btn alt small" id="quiz-see">See my scores</button>';
   $("quiz-see").onclick=function(){ renderQuiz(); window.scrollTo(0,0); };
-  if(!ME && quizMode==="before") $("quiz-msg").insertAdjacentHTML("beforeend", ' <span class="muted">Sign in to keep your score and compare it later on any device.</span>');
+  if(!ME && !classState && quizMode==="before") $("quiz-msg").insertAdjacentHTML("beforeend", ' <span class="muted">Sign in to keep your score and compare it later on any device.</span>');
   renderFeedbackBox($("quiz-feedback"), quizMode === "after" ? "You've finished! How useful was Pocket Money?" : "How are you finding Pocket Money so far?");
 }
 
 /* ---------- feedback (star rating + comment) ---------- */
 function renderFeedbackBox(host, title){
-  if(!API.ok){ host.innerHTML = ""; return; }
+  if(!API.ok || classState){ host.innerHTML = classState ? '<div class="tip" style="margin-top:18px"><b>Next:</b> follow the steps in the class bar at the top.</div>' : ""; return; }
   var rating = 0;
   host.innerHTML = '<div class="card form" style="margin-top:22px"><h3>'+esc(title)+'</h3><div class="stars" role="group" aria-label="Rating from 1 to 5">'+
     [1,2,3,4,5].map(function(n){ return '<button type="button" data-star="'+n+'" aria-pressed="false" aria-label="'+n+' out of 5">'+n+'</button>'; }).join("")+
@@ -1281,7 +1286,7 @@ function renderTopicQuiz(key){
     quizState.topics = quizState.topics || {};
     var prev = quizState.topics[key];
     quizState.topics[key] = {best: Math.max(score, prev ? prev.best : 0), last: score, total: t.qs.length};
-    save("quiz", quizState);
+    save("quiz", quizState); emit("topic");
     if(ME && !ME.needsProfile) api("POST","/api/quiz",{kind:key, score:score, total:t.qs.length}).catch(function(){});
     this.style.display = "none";
     $("quiz-msg").innerHTML = 'You scored <b>'+score+'/'+t.qs.length+'</b>'+(prev && score > prev.best ? ': a new best!' : '.')+' <button class="btn alt small" id="quiz-again">Try again</button>';
@@ -1293,6 +1298,455 @@ RENDER.quiz = function(){ renderQuizPicker(); if(quizSet === "main") renderQuiz(
 
 /* ---------- the downloadable guide ---------- */
 document.addEventListener("click", function(e){ if(e.target.closest("[data-guide]")) trackPage("guide-download"); });
+
+/* ===== 76-xp.js ===== */
+/* ---------- events other features listen to ---------- */
+var HOOKS = {};
+function onEvent(name, fn){ (HOOKS[name] = HOOKS[name] || []).push(fn); }
+function emit(name, data){ (HOOKS[name] || []).forEach(function(fn){ try{ fn(data || {}); }catch(e){} }); }
+
+/* ---------- XP, streaks and badges ---------- */
+var XP_RULES = { // points, and how many times a day they count
+  lesson:{xp:20, cap:20}, quiz:{xp:10, cap:3}, topic:{xp:5, cap:6}, money:{xp:3, cap:5}, goal:{xp:10, cap:3}, goalDone:{xp:40, cap:3},
+  budget:{xp:10, cap:1}, pfTrade:{xp:2, cap:5}, pfMonth:{xp:1, cap:10}, research:{xp:3, cap:5}, challengeTrade:{xp:5, cap:5},
+  classJoin:{xp:10, cap:2}, tool:{xp:2, cap:4}
+};
+var LEVELS = ["Beginner","Saver","Budgeter","Planner","Investor in training","Analyst","Strategist","Money pro"];
+var BADGES = [
+  {id:"first", name:"First steps", how:"Earn your first XP"},
+  {id:"lesson", name:"Lesson one", how:"Finish a lesson"},
+  {id:"moneygrad", name:"Money basics graduate", how:"Finish all 8 money lessons"},
+  {id:"investgrad", name:"Investing graduate", how:"Finish all 8 investing lessons"},
+  {id:"improver", name:"Quiz improver", how:"Beat your starting quiz score"},
+  {id:"scam", name:"Scam spotter", how:"Get 8/8 in Spot the scam"},
+  {id:"whiz", name:"Money whiz", how:"Get 8/8 in the Money basics quiz"},
+  {id:"tracker", name:"Tracker", how:"Log 10 money entries"},
+  {id:"budget", name:"Budget boss", how:"Set a monthly budget"},
+  {id:"goal", name:"Goal getter", how:"Reach a saving goal"},
+  {id:"researcher", name:"Researcher", how:"Research 10 companies"},
+  {id:"diversified", name:"Diversified", how:"Own 5 industries in the practice portfolio"},
+  {id:"challenger", name:"Challenger", how:"Make a trade in the real-stock challenge"},
+  {id:"classact", name:"Class act", how:"Join a class"},
+  {id:"streak3", name:"3-day streak", how:"Use Pocket Money 3 days in a row"},
+  {id:"streak7", name:"7-day streak", how:"Use Pocket Money 7 days in a row"}
+];
+function loadXp(){ var x = load("xp", null) || {}; x.total = x.total || 0; x.days = x.days || {}; x.daily = x.daily || {}; x.badges = x.badges || {}; x.counts = x.counts || {}; return x; }
+var XP = loadXp();
+RELOADERS.push(function(){ XP = loadXp(); });
+function dayKey(d){ d = d || new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function streak(){
+  var n = 0, d = new Date();
+  if(!XP.days[dayKey(d)]){ d.setDate(d.getDate()-1); if(!XP.days[dayKey(d)]) return 0; }
+  while(XP.days[dayKey(d)]){ n++; d.setDate(d.getDate()-1); }
+  return n;
+}
+function level(){ return Math.floor(XP.total/100)+1; }
+function levelName(l){ return LEVELS[Math.min(LEVELS.length, l)-1]; }
+function award(type){
+  var rule = XP_RULES[type]; if(!rule) return;
+  var today = dayKey(), key = today+":"+type;
+  XP.counts[type] = (XP.counts[type]||0) + 1;
+  var used = XP.daily[key] || 0, gained = 0;
+  if(used < rule.cap){ XP.daily[key] = used+1; gained = rule.xp; }
+  var before = level();
+  XP.total += gained; XP.days[today] = true;
+  // keep only the last 14 days of daily caps
+  Object.keys(XP.daily).forEach(function(k){ if(k.slice(0,10) < dayKey(new Date(Date.now()-14*864e5))) delete XP.daily[k]; });
+  var fresh = checkBadges();
+  save("xp", XP);
+  if(gained) toast("+"+gained+" XP", level() > before ? "Level "+level()+": "+levelName(level())+"!" : "");
+  fresh.forEach(function(b, i){ setTimeout(function(){ toast("Badge earned", b.name); }, 900*(i+1)); });
+  renderXpChip();
+}
+function earned(id){ return !!XP.badges[id]; }
+function checkBadges(){
+  var got = [], give = function(id){ if(!XP.badges[id]){ XP.badges[id] = dayKey(); got.push(BADGES.filter(function(b){ return b.id===id; })[0]); } };
+  var done = lessonState.done || {}, cnt = function(t){ return TRACKS[t].filter(function(_,i){ return done[t+"-"+i]; }).length; };
+  if(XP.total > 0) give("first");
+  if(cnt("money") + cnt("invest") > 0) give("lesson");
+  if(cnt("money") === TRACKS.money.length) give("moneygrad");
+  if(cnt("invest") === TRACKS.invest.length) give("investgrad");
+  if(quizState.before != null && quizState.after != null && quizState.after > quizState.before) give("improver");
+  var tp = quizState.topics || {};
+  if(tp.scam && tp.scam.best === tp.scam.total) give("scam");
+  if(tp.money && tp.money.best === tp.money.total) give("whiz");
+  if(MM.tx.length >= 10) give("tracker");
+  if(MM.budget > 0) give("budget");
+  if(MM.goals.some(function(g){ return g.saved >= g.target - 0.001; }) || (XP.counts.goalDone||0) > 0) give("goal");
+  if((XP.counts.research||0) >= 10) give("researcher");
+  var inds = {}; Object.keys(pf.h||{}).forEach(function(s){ if(pf.h[s] > 1e-9 && BY[s]) inds[BY[s].ind] = 1; });
+  if(Object.keys(inds).length >= 5) give("diversified");
+  if((XP.counts.challengeTrade||0) > 0) give("challenger");
+  if((XP.counts.classJoin||0) > 0) give("classact");
+  var s = streak();
+  if(s >= 3) give("streak3");
+  if(s >= 7) give("streak7");
+  return got.filter(Boolean);
+}
+
+/* ---------- toasts ---------- */
+var toastBox = null;
+function toast(title, sub){
+  if(!toastBox){ toastBox = document.createElement("div"); toastBox.className = "toasts"; toastBox.setAttribute("aria-live","polite"); document.body.appendChild(toastBox); }
+  var t = document.createElement("div"); t.className = "toast";
+  t.innerHTML = '<b>'+esc(title)+'</b>'+(sub ? '<span>'+esc(sub)+'</span>' : '');
+  toastBox.appendChild(t);
+  while(toastBox.children.length > 3) toastBox.removeChild(toastBox.firstChild);
+  setTimeout(function(){ t.classList.add("out"); }, 2600);
+  setTimeout(function(){ t.remove(); }, 3100);
+}
+
+/* ---------- showing progress ---------- */
+var FLAME = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.7 2.3-4.8C9.6 9.4 11 9 12 2z" fill="#F59E0B"/><path d="M12 12c.6 1.6 2.5 2.4 2.5 4.3a2.5 2.5 0 0 1-5 0c0-1.2.7-2 1.5-2.6.6-.5 1-.9 1-1.7z" fill="#FFE45C"/></svg>';
+function renderXpChip(){
+  var el = $("xp-chip"); if(!el) return;
+  var s = streak();
+  el.hidden = XP.total === 0;
+  el.innerHTML = FLAME+'<span>'+s+'</span><span class="xp-sep"></span><span>'+XP.total+' XP</span>';
+  el.title = s+"-day streak · level "+level()+" ("+levelName(level())+")";
+}
+function progressCard(){
+  var l = level(), into = XP.total % 100, s = streak();
+  return '<div class="card xp-card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Your progress</h3><span class="pill gold">Level '+l+' · '+esc(levelName(l))+'</span></div>'+
+    '<div class="meter" aria-label="Progress to next level"><div style="width:'+into+'%;background:var(--blue)"></div></div>'+
+    '<p class="muted small" style="margin:0 0 12px">'+XP.total+' XP · '+(100-into)+' XP to level '+(l+1)+' · '+FLAME+' '+s+'-day streak</p>'+
+    '<div class="badges">'+BADGES.map(function(b){ var on = earned(b.id); return '<div class="badge'+(on?' on':'')+'" title="'+esc(b.how)+'"><span class="b-ico" aria-hidden="true">'+(on?"★":"☆")+'</span><b>'+esc(b.name)+'</b><small>'+esc(on ? "Earned" : b.how)+'</small></div>'; }).join("")+'</div></div>';
+}
+
+/* ---------- hooks from the other features ---------- */
+onEvent("lesson", function(){ award("lesson"); });
+onEvent("quiz", function(){ award("quiz"); });
+onEvent("topic", function(){ award("topic"); });
+onEvent("money", function(){ award("money"); });
+onEvent("goal", function(){ award("goal"); });
+onEvent("goalDone", function(){ award("goalDone"); });
+onEvent("budget", function(){ award("budget"); });
+onEvent("pfTrade", function(){ award("pfTrade"); });
+onEvent("pfMonth", function(){ award("pfMonth"); });
+onEvent("research", function(d){
+  var seen = XP.counts.seen = XP.counts.seen || {};
+  if(seen[d.sym]) return; seen[d.sym] = 1;
+  var keys = Object.keys(seen); if(keys.length > 60) delete seen[keys[0]];
+  award("research");
+});
+onEvent("challengeTrade", function(){ award("challengeTrade"); });
+onEvent("classJoin", function(){ award("classJoin"); });
+onEvent("tool", function(){ award("tool"); });
+
+/* ===== 77-tools.js ===== */
+/* ---------- money tools: calculators ---------- */
+function numVal(id, d){ var v = parseFloat($(id).value); return isFinite(v) ? v : d; }
+function fmtBig(v){ return curCode()==="INR" ? bigMoney(v,"INR") : cm(Math.round(v)); }
+var toolTimer = null;
+function toolUsed(){ clearTimeout(toolTimer); toolTimer = setTimeout(function(){ emit("tool"); }, 1500); }
+
+function renderSip(){
+  var m = numVal("sip-amt", 0), y = Math.min(60, Math.max(1, Math.round(numVal("sip-yrs", 10)))), r = numVal("sip-rate", 0)/100;
+  var vals = futureValue(m, y, r), invested = m*12*y, final = vals[vals.length-1] || 0;
+  $("sip-out").innerHTML = '<div class="facts"><div><b>'+fmtBig(final)+'</b><span>Value after '+y+' years</span></div><div><b>'+fmtBig(invested)+'</b><span>You put in</span></div><div><b class="up">'+fmtBig(final-invested)+'</b><span>Growth</span></div></div>'+
+    lineChart([{d:vals.map(function(_,i){ return m*12*(i+1); }),c:"var(--muted)",w:2,dash:true},{d:vals,c:"var(--blue)",w:3}],{h:200,fmt:function(v){ return fmtBig(v); },pl:72,xlabels:[{i:0,t:"Year 1"},{i:vals.length-1,t:"Year "+y}],label:"Value of a monthly investment over time"})+
+    '<div class="legend"><span style="--c:var(--blue)">Value</span><span style="--c:var(--muted)">What you put in</span></div>';
+}
+function renderGoalPlan(){
+  var target = numVal("gp-target", 0), months = Math.max(1, Math.round(numVal("gp-months", 12))), have = numVal("gp-have", 0), r = numVal("gp-rate", 0)/100/12;
+  var grow = Math.pow(1+r, months), need = target - have*grow;
+  var monthly = need <= 0 ? 0 : (r > 0 ? need * r / (grow - 1) : need / months);
+  $("gp-out").innerHTML = need <= 0 ? '<p class="up" style="margin:0"><b>You already have enough</b>, if your savings earn that interest.</p>' :
+    '<div class="facts"><div><b>'+cm(Math.ceil(monthly))+'</b><span>Save each month</span></div><div><b>'+cm(Math.ceil(monthly*12/52))+'</b><span>About this much a week</span></div><div><b>'+cm(Math.round(monthly*months))+'</b><span>Total you\'ll add</span></div></div>';
+}
+function renderEmi(){
+  var P = numVal("emi-amt", 0), months = Math.max(1, Math.round(numVal("emi-months", 12))), r = numVal("emi-rate", 0)/100/12;
+  var emi = r > 0 ? P*r*Math.pow(1+r,months)/(Math.pow(1+r,months)-1) : P/months, total = emi*months;
+  $("emi-out").innerHTML = '<div class="facts"><div><b>'+cm(Math.round(emi))+'</b><span>Monthly payment (EMI)</span></div><div><b>'+cm(Math.round(total))+'</b><span>Total you pay back</span></div><div><b class="down">'+cm(Math.round(total-P))+'</b><span>Interest: the cost of borrowing</span></div></div>'+
+    '<p class="muted small" style="margin:0">Borrowing '+cm(P)+' costs you '+(P>0?Math.round((total-P)/P*100):0)+'% extra over '+months+' months.</p>';
+}
+function renderInflation(){
+  var a = numVal("inf-amt", 0), y = Math.max(1, Math.round(numVal("inf-yrs", 10))), i = numVal("inf-rate", 0)/100;
+  var future = a*Math.pow(1+i, y), power = a/Math.pow(1+i, y);
+  $("inf-out").innerHTML = '<div class="facts"><div><b>'+fmtBig(future)+'</b><span>What costs '+cm(a)+' today may cost in '+y+' years</span></div><div><b>'+fmtBig(power)+'</b><span>What '+cm(a)+' kept as cash would buy then, in today\'s money</span></div></div>';
+}
+var TOOL_DEFAULTS = {INR:{sip:500, goal:3000, have:500, emi:50000, inf:1000}, other:{sip:50, goal:300, have:50, emi:5000, inf:100}};
+var toolsCur = null;
+function setupTools(){
+  var code = curCode(); if(code === toolsCur) return; toolsCur = code;
+  var d = code === "INR" ? TOOL_DEFAULTS.INR : TOOL_DEFAULTS.other, sym = (CUR[code]||CUR.INR).sym;
+  $("sip-amt").value = d.sip; $("gp-target").value = d.goal; $("gp-have").value = d.have; $("emi-amt").value = d.emi; $("inf-amt").value = d.inf;
+  document.querySelectorAll(".cur-sym").forEach(function(s){ s.textContent = sym; });
+}
+function renderTools(){ setupTools(); renderSip(); renderGoalPlan(); renderEmi(); renderInflation(); }
+$("page-tools").addEventListener("input", function(e){
+  var card = e.target.closest("[data-tool]"); if(!card) return;
+  ({sip:renderSip, goal:renderGoalPlan, emi:renderEmi, inf:renderInflation})[card.dataset.tool]();
+  toolUsed();
+});
+RENDER.tools = renderTools;
+RELOADERS.push(function(){ toolsCur = null; });
+
+/* ===== 78-challenge.js ===== */
+/* ---------- real-stock challenge: pretend money, real US-listed companies, real prices ---------- */
+var CH_START = 10000;
+function loadCh(){ return load("challenge", null); }
+var CH = loadCh(), CHQ = {}, chPick = null, pfTab = "practice";
+RELOADERS.push(function(){ CH = loadCh(); });
+var NICK_A = ["Brave","Clever","Calm","Swift","Bright","Lucky","Bold","Sunny","Quiet","Mighty","Happy","Wise"];
+var NICK_B = ["Otter","Falcon","Tiger","Panda","Comet","Koala","Lynx","Heron","Bison","Gecko","Orca","Fox"];
+function makeNick(){ var r = crypto.getRandomValues(new Uint8Array(3)); return NICK_A[r[0]%12]+" "+NICK_B[r[1]%12]+" "+(r[2]%99+1); }
+function saveCh(){ save("challenge", CH); }
+function fetchQuotes(syms){
+  syms = syms.filter(function(s){ return s && !CHQ[s] || (CHQ[s] && Date.now()-CHQ[s].at > 5*60*1000); });
+  if(!syms.length || !API.ok) return Promise.resolve();
+  return fetch("/api/quotes?s="+encodeURIComponent(syms.join(","))).then(function(r){ return r.json(); }).then(function(d){
+    Object.keys(d.quotes||{}).forEach(function(s){ CHQ[s] = Object.assign({at:Date.now()}, d.quotes[s]); });
+  }).catch(function(){});
+}
+function chValue(){ var v = CH.cash; Object.keys(CH.h).forEach(function(s){ var q = CHQ[s]; v += CH.h[s].sh * (q ? q.price : CH.h[s].cost/CH.h[s].sh); }); return v; }
+
+function setPfTab(t){
+  pfTab = t;
+  document.querySelectorAll("[data-pftab]").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.pftab === t); });
+  $("pf-practice").hidden = t !== "practice"; $("pf-challenge").hidden = t !== "challenge";
+  if(t === "challenge") renderChallenge(); else renderPortfolio();
+}
+document.querySelectorAll("[data-pftab]").forEach(function(b){ b.onclick = function(){ setPfTab(b.dataset.pftab); }; });
+
+function renderChallenge(){
+  var host = $("pf-challenge");
+  if(!API.ok){ host.innerHTML = '<div class="card"><p style="margin:0">The real-stock challenge needs live prices, so it works on the live Pocket Money site.</p></div>'; return; }
+  if(!CH){
+    host.innerHTML = '<div class="card" style="max-width:760px"><h3>The real-stock challenge</h3><p>Get <b>$10,000 of pretend money</b> to invest in real companies listed in the US, like Apple, NVIDIA, Tesla or Infosys, at their real prices. See how your picks do against the S&amp;P 500 over the coming weeks.</p>'+
+      '<ul class="risks"><li>No real money, ever. It\'s practice.</li><li>Prices come from Yahoo Finance and can be delayed by about 15 minutes.</li><li>Only US-listed companies: India\'s NSE doesn\'t allow its prices to be used for pretend trading.</li>'+(classState ? '<li>You\'re in <b>'+esc(classState.name)+'</b>, so you\'ll appear on its leaderboard under a made-up nickname.</li>' : '')+'</ul>'+
+      '<div class="row" style="margin-top:14px"><button class="btn" id="ch-start">Start the challenge</button></div><p class="msg" id="ch-msg"></p></div>';
+    $("ch-start").onclick = function(){
+      this.disabled = true; setMsg($("ch-msg"), "Getting today's prices…");
+      fetchQuotes(["SPY"]).then(function(){
+        var spy = CHQ.SPY;
+        if(!spy){ $("ch-start").disabled = false; setMsg($("ch-msg"), "Live prices aren't available right now. Try again in a few minutes.", "err"); return; }
+        CH = {cash:CH_START, h:{}, startedAt:Date.now(), bench:spy.price, history:[[Date.now(), CH_START]], trades:[], nick:makeNick()};
+        saveCh(); renderChallenge();
+      });
+    };
+    return;
+  }
+  host.innerHTML = '<p class="loading">Getting the latest prices…</p>';
+  fetchQuotes(Object.keys(CH.h).concat(["SPY"])).then(drawChallenge);
+}
+function drawChallenge(){
+  var host = $("pf-challenge"), val = chValue(), ret = val/CH_START - 1;
+  var spy = CHQ.SPY, bench = spy ? spy.price/CH.bench - 1 : null;
+  var last = CH.history[CH.history.length-1];
+  if(!last || Date.now() - last[0] > 3*3600*1000){ CH.history.push([Date.now(), Math.round(val*100)/100]); if(CH.history.length > 400) CH.history.shift(); saveCh(); }
+  else { last[1] = Math.round(val*100)/100; }
+  var days = Math.max(0, Math.floor((Date.now()-CH.startedAt)/864e5));
+  var rows = Object.keys(CH.h);
+  var sectors = {}; rows.forEach(function(s){ var r = IDX && IDX.by[s]; var sec = r ? IDX.sectors[r[5]] : "Other"; var q = CHQ[s]; sectors[sec] = (sectors[sec]||0) + CH.h[s].sh*(q?q.price:0); });
+  var biggest = rows.length ? Math.max.apply(null, rows.map(function(s){ var q = CHQ[s]; return CH.h[s].sh*(q?q.price:0)/val; })) : 0;
+  host.innerHTML = '<div class="pf-top">'+stat('$'+val.toLocaleString("en-US",{maximumFractionDigits:0}),"Challenge value")+
+    stat('<span class="'+cls(ret)+'">'+pct(ret)+'</span>',"Your return")+
+    stat(bench==null?"–":'<span class="'+cls(bench)+'">'+pct(bench)+'</span>',"S&P 500 since you started")+
+    stat(days+" day"+(days===1?"":"s"),"Since you started")+'</div>'+
+    '<div class="pf-grid"><div class="stack">'+
+    (CH.history.length > 1 ? '<div class="card"><h3>Your challenge so far</h3>'+lineChart([{d:CH.history.map(function(p){ return p[1]; }),c:"var(--blue)",w:3}],{h:200,fmt:function(v){ return "$"+(v/1000).toFixed(1)+"k"; },label:"Challenge value over time"})+'</div>' : '')+
+    '<div class="card"><h3>What you own</h3><div class="scroll-x">'+(rows.length ? '<table><thead><tr><th>Company</th><th class="num">Price</th><th class="num">Value</th><th class="num">Gain or loss</th><th></th></tr></thead><tbody>'+
+      rows.map(function(s){ var hld = CH.h[s], q = CHQ[s], v = hld.sh*(q?q.price:hld.cost/hld.sh), g = v-hld.cost, r = IDX && IDX.by[s];
+        return '<tr><td><b>'+esc(s)+'</b> <span class="muted">'+esc(r?r[2]:"")+'</span></td><td class="num">'+(q?"$"+q.price.toFixed(2):"–")+'</td><td class="num">$'+v.toFixed(0)+'</td><td class="num '+cls(g)+'">'+(g<0?"−":"")+"$"+Math.abs(g).toFixed(0)+' ('+pct(g/hld.cost)+')</td><td><button class="btn alt small" data-chsell="'+esc(s)+'">Sell</button></td></tr>'; }).join("")+'</tbody></table>'
+      : '<p class="muted" style="margin:0">You haven\'t bought anything yet. Search for a company to buy your first shares.</p>')+'</div>'+
+      '<p class="muted small" style="margin:8px 0 0">Cash: $'+CH.cash.toFixed(2)+(rows.length ? ' · '+Object.keys(sectors).length+' sector'+(Object.keys(sectors).length===1?'':'s')+' · biggest holding '+Math.round(biggest*100)+'%' : '')+'</p></div></div>'+
+    '<div class="stack"><div class="card form"><h3>Buy shares</h3><label for="ch-q">Company (US-listed)</label><input id="ch-q" placeholder="e.g. Apple, NVDA, Infosys" autocomplete="off"><div id="ch-results" class="results" style="margin-top:6px"></div>'+
+      '<div id="ch-pick"></div><p class="msg" id="ch-msg" role="status"></p></div>'+
+    (classState ? '<div class="card"><h3>'+esc(classState.name)+' leaderboard</h3><div id="ch-board"><p class="loading" style="padding:8px 0">Loading…</p></div><p class="muted small" style="margin:6px 0 0">You\'re <b>'+esc(CH.nick)+'</b>. Nicknames are made up, so nobody\'s real name is shown.</p></div>' : '')+
+    '<div class="tip" style="margin:0"><b>Remember.</b> A few weeks of results mostly shows luck, not skill. Look at whether you\'re spread across sectors, and how you\'d feel if a share fell 30%.</div>'+
+    '<p class="muted small" style="margin:0">Prices from Yahoo Finance, which can be delayed by about 15 minutes. <a href="#" id="ch-reset">Start over</a></p></div></div>';
+  wireChallenge();
+  if(classState) postChallengeScore(ret);
+}
+function wireChallenge(){
+  var tmr;
+  $("ch-q").oninput = function(){ clearTimeout(tmr); var q = this.value; tmr = setTimeout(function(){
+    loadIndex().then(function(){
+      var res = searchCompanies(q).filter(function(r){ return r[3] === "US"; }).slice(0, 6);
+      $("ch-results").innerHTML = res.map(function(r){ return '<button class="result" data-chpick="'+esc(r[0])+'"><span class="tk">'+esc(r[1])+'</span><span class="nm"><b>'+esc(r[2])+'</b><small>'+esc(IDX.sectors[r[5]]||"")+'</small></span></button>'; }).join("") || (q.trim() ? '<p class="muted small">No US-listed company matches. Indian-listed shares aren\'t part of the challenge.</p>' : "");
+    });
+  }, 150); };
+  $("ch-results").onclick = function(e){ var b = e.target.closest("[data-chpick]"); if(!b) return; chPick = b.dataset.chpick; $("ch-results").innerHTML = ""; $("ch-q").value = ""; drawPick(); };
+  $("pf-challenge").onclick = function(e){
+    var s = e.target.closest("[data-chsell]");
+    if(s){ chPick = s.dataset.chsell; drawPick(true); $("ch-pick").scrollIntoView({block:"center"}); }
+    if(e.target.id === "ch-reset"){ e.preventDefault(); if(confirm("Start the challenge over with a fresh $10,000? Your current challenge will be cleared.")){ CH = null; saveCh(); renderChallenge(); } }
+  };
+}
+function drawPick(selling){
+  var s = chPick, r = IDX && IDX.by[s], box = $("ch-pick");
+  box.innerHTML = '<p class="loading" style="padding:8px 0">Getting the price of '+esc(s)+'…</p>';
+  fetchQuotes([s]).then(function(){
+    var q = CHQ[s];
+    if(!q){ box.innerHTML = '<p class="msg err">No live price for '+esc(s)+' right now. Try another company.</p>'; return; }
+    var own = CH.h[s] ? CH.h[s].sh*q.price : 0;
+    box.innerHTML = '<div class="tip" style="margin:8px 0"><b>'+esc(r?r[2]:s)+'</b> ('+esc(s)+')<br>Price: $'+q.price.toFixed(2)+(own ? ' · you own $'+own.toFixed(0) : '')+'</div>'+
+      '<label for="ch-amt">Amount in dollars</label><input id="ch-amt" type="number" min="1" step="any" value="'+(selling && own ? Math.floor(own) : 1000)+'">'+
+      '<div class="row" style="margin-top:10px"><button class="btn" id="ch-buy">Buy</button>'+(own?'<button class="btn alt" id="ch-sell">Sell</button>':'')+'</div>';
+    $("ch-buy").onclick = function(){ chTrade(s, +$("ch-amt").value, true); };
+    if($("ch-sell")) $("ch-sell").onclick = function(){ chTrade(s, +$("ch-amt").value, false); };
+  });
+}
+function chTrade(s, amt, buy){
+  var q = CHQ[s], msg = $("ch-msg");
+  if(!q || !(amt > 0)){ setMsg(msg, "Enter an amount above $0.", "err"); return; }
+  if(buy){
+    if(amt > CH.cash + 0.005){ setMsg(msg, "You only have $"+CH.cash.toFixed(2)+" in cash.", "err"); return; }
+    var h = CH.h[s] || {sh:0, cost:0}; h.sh += amt/q.price; h.cost += amt; CH.h[s] = h; CH.cash -= amt;
+  } else {
+    var hd = CH.h[s]; if(!hd) return;
+    var own = hd.sh*q.price; if(amt > own + 0.005){ setMsg(msg, "You only own $"+own.toFixed(2)+" of "+s+".", "err"); return; }
+    var frac = Math.min(1, amt/own); hd.cost *= (1-frac); hd.sh *= (1-frac); CH.cash += Math.min(amt, own);
+    if(frac >= 0.9999) delete CH.h[s];
+  }
+  CH.trades.push({t:Date.now(), s:s, side:buy?"buy":"sell", amt:Math.round(amt*100)/100, price:q.price});
+  if(CH.trades.length > 300) CH.trades.shift();
+  saveCh(); emit("challengeTrade");
+  chPick = null; drawChallenge();
+  setMsg($("ch-msg"), (buy?"Bought $":"Sold $")+amt.toFixed(2)+" of "+s+" at $"+q.price.toFixed(2)+".", "good");
+}
+var lastChPost = 0;
+function postChallengeScore(p){
+  if(!classState || !API.ok) return;
+  var go = function(){ return fetch("/api/classes/"+classState.code+"/leaderboard").then(function(r){ return r.json(); }).then(function(d){
+    var el = $("ch-board"); if(!el) return;
+    el.innerHTML = (d.entries||[]).length ? '<ol style="margin:0;padding-left:20px">'+d.entries.map(function(e){ return '<li'+(e.nickname===CH.nick?' style="font-weight:700"':'')+'>'+esc(e.nickname)+' <span class="'+cls(e.pct)+'">'+(e.pct>0?"+":"")+e.pct.toFixed(1)+'%</span></li>'; }).join("")+'</ol>' : '<p class="muted small" style="margin:0">Nobody has posted a score yet.</p>';
+  }).catch(function(){}); };
+  if(Date.now() - lastChPost < 60000){ go(); return; }
+  lastChPost = Date.now();
+  api("POST","/api/classes/"+classState.code+"/challenge",{anonId:classState.anonId, nickname:CH.nick, pct:Math.round(p*10000)/100}).catch(function(){}).then(go);
+}
+
+/* ===== 79-classroom.js ===== */
+/* ---------- classroom mode: students ---------- */
+// A student's class lives only on their device: a random ID, never a name or email.
+function loadClass(){ try{ return JSON.parse(localStorage.getItem("i4t:class") || "null"); }catch(e){ return null; } }
+var classState = loadClass();
+function saveClass(){ try{ if(classState) localStorage.setItem("i4t:class", JSON.stringify(classState)); else localStorage.removeItem("i4t:class"); }catch(e){} }
+function anonId(){ var b = crypto.getRandomValues(new Uint8Array(12)); return Array.from(b, function(x){ return ("0"+x.toString(36)).slice(-2); }).join("").replace(/[^a-z0-9]/g,"a").slice(0,24); }
+function classEvent(kind, score, total){
+  if(!classState || !API.ok) return;
+  classState.steps = classState.steps || {}; classState.steps[kind] = true; saveClass(); renderClassBar();
+  var body = {anonId:classState.anonId, kind:kind}; if(score != null){ body.score = score; body.total = total; }
+  api("POST","/api/classes/"+classState.code+"/event", body).catch(function(e){ if(e.status === 410){ classState.closed = true; saveClass(); renderClassBar(); } });
+}
+var CLASS_STEPS = [
+  {k:"before", label:"Starting quiz", go:"quiz"},
+  {k:"lesson", label:"Lesson: diversification", go:"learn", arg:"diversify"},
+  {k:"portfolio", label:"Practice portfolio", go:"portfolio"},
+  {k:"exit", label:"Exit question", exit:true},
+  {k:"after", label:"After quiz (later)", go:"quiz"}
+];
+function renderClassBar(){
+  var bar = $("class-bar");
+  if(!classState){ bar.hidden = true; document.body.classList.remove("in-class"); return; }
+  bar.hidden = false; document.body.classList.add("in-class");
+  var st = classState.steps || {};
+  bar.innerHTML = '<div class="wrap class-inner"><b>Class: '+esc(classState.name)+'</b>'+(classState.closed ? ' <span class="muted small">(finished)</span>' : '')+
+    '<ol class="class-steps">'+CLASS_STEPS.map(function(s, i){ return '<li><button class="'+(st[s.k]?"done":"")+'" data-cstep="'+i+'">'+(st[s.k]?"✓":(i+1))+' '+esc(s.label)+'</button></li>'; }).join("")+'</ol>'+
+    '<button class="x" id="class-leave" title="Leave class" aria-label="Leave class">×</button></div>';
+}
+$("class-bar").addEventListener("click", function(e){
+  if(e.target.id === "class-leave"){ if(confirm("Leave "+classState.name+" on this device?")){ classState = null; saveClass(); renderClassBar(); } return; }
+  var b = e.target.closest("[data-cstep]"); if(!b) return;
+  var s = CLASS_STEPS[+b.dataset.cstep];
+  if(s.exit){ openExitQuestion(); return; }
+  if(s.arg === "diversify"){ setTrack("invest"); lessonState.cur.invest = 3; save("lessons", lessonState); }
+  go(s.go);
+});
+function openExitQuestion(){
+  var opts = ["That's right: with two companies you're safe","Spreading out means one company's bad news hurts less, but both companies could still fall together","You only lose money if one of the companies closes down"];
+  $("login-body").innerHTML = '<button class="x dlg-close" id="dlg-x" aria-label="Close">×</button><h2 id="login-title">Exit question</h2><p>A friend says: <b>"If I own two companies, I can\'t lose money."</b> Which reply is right?</p>'+
+    '<div class="opts">'+opts.map(function(o,i){ return '<button class="opt" data-exit="'+i+'">'+esc(o)+'</button>'; }).join("")+'</div><p class="feedback" id="exit-fb"></p>';
+  $("dlg-x").onclick = closeLogin;
+  $("login-body").querySelectorAll("[data-exit]").forEach(function(b){ b.onclick = function(){
+    if(classState.steps && classState.steps.exit) return;
+    var ok = +b.dataset.exit === 1;
+    b.classList.add(ok ? "right" : "wrong"); if(!ok) $("login-body").querySelector('[data-exit="1"]').classList.add("right");
+    $("exit-fb").innerHTML = (ok?"<b>Right.</b> ":"<b>Not quite.</b> ")+"Owning more than one company lowers the damage from any single company's bad news, but several investments can fall at the same time.";
+    classEvent("exit", ok ? 1 : 0, 1);
+  }; });
+  if(!dlg.open){ try{ dlg.showModal(); }catch(e){ dlg.setAttribute("open",""); } }
+}
+function joinFlow(code){
+  code = String(code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  var b = $("login-body"), show = function(){ if(!dlg.open){ try{ dlg.showModal(); }catch(e){ dlg.setAttribute("open",""); } } };
+  if(!API.ok){ b.innerHTML = '<h2 id="login-title">Join a class</h2><p>Classes work on the live Pocket Money site.</p><button class="btn" id="dlg-ok">OK</button>'; $("dlg-ok").onclick = closeLogin; show(); return; }
+  b.innerHTML = '<p class="loading">Finding class '+esc(code)+'…</p>'; show();
+  api("GET","/api/classes/"+code).then(function(c){
+    if(!c.open){ b.innerHTML = '<h2 id="login-title">'+esc(c.name)+'</h2><p>This class has finished.</p><button class="btn" id="dlg-ok">OK</button>'; $("dlg-ok").onclick = closeLogin; return; }
+    b.innerHTML = '<h2 id="login-title">Join '+esc(c.name)+'?</h2><p>You don\'t need an account and you won\'t be asked for your name. Your teacher will only see class totals, like how many people finished the quiz.</p>'+
+      '<p class="muted small">Use the same device and browser for the whole activity, including the after quiz.</p><div class="row"><button class="btn" id="join-yes">Join class</button><button class="btn alt" id="join-no">Not now</button></div>';
+    $("join-no").onclick = closeLogin;
+    $("join-yes").onclick = function(){
+      classState = {code:c.code, name:c.name, anonId:(classState && classState.code===c.code ? classState.anonId : anonId()), joinedAt:Date.now(), steps:{}};
+      saveClass(); classEvent("joined"); emit("classJoin"); closeLogin(); go("quiz");
+      toast("Joined "+c.name, "Start with the starting quiz");
+    };
+  }).catch(function(e){ b.innerHTML = '<h2 id="login-title">Join a class</h2><p class="msg err">'+esc(e.message)+'</p><button class="btn" id="dlg-ok">OK</button>'; $("dlg-ok").onclick = closeLogin; });
+}
+document.addEventListener("submit", function(e){
+  var f = e.target.closest("[data-join-form]"); if(!f) return;
+  e.preventDefault(); var v = f.querySelector("input").value; if(v.trim()) joinFlow(v);
+});
+// class events from the other features
+onEvent("quizMain", function(d){ classEvent(d.kind, d.score, d.total); });
+onEvent("lessonKey", function(d){ if(d.key === "invest-3") classEvent("lesson"); });
+var pfDone = {trade:false, month:false};
+onEvent("pfTrade", function(){ pfDone.trade = true; if(pfDone.month && !(classState && classState.steps && classState.steps.portfolio)) classEvent("portfolio"); });
+onEvent("pfMonth", function(){ pfDone.month = true; if(pfDone.trade && !(classState && classState.steps && classState.steps.portfolio)) classEvent("portfolio"); });
+
+/* ---------- classroom mode: teachers ---------- */
+var clsTimer = null, clsOpen = null;
+function renderClassPage(arg){
+  var host = $("class-page");
+  clearInterval(clsTimer);
+  if(!API.ok){ host.innerHTML = '<div class="page-head"><h2>For teachers</h2><p>Classroom mode works on the live Pocket Money site.</p></div>'; return; }
+  var intro = '<div class="page-head"><h2>Classroom mode</h2><p>Run Pocket Money with a class in 25 minutes. Students join with a code: no accounts, no names. You see class totals as they work: who\'s finished each step, and the average quiz score before and after.</p></div>';
+  if(!ME){ host.innerHTML = intro+'<div class="card" style="max-width:640px"><p>Sign in to create a class. Teachers sign in with Google or email like everyone else.</p><button class="btn" data-open-login="signin">Sign in</button></div>'; return; }
+  if(ME.ageBand !== "18+" && !ME.isAdmin){ host.innerHTML = intro+'<div class="card" style="max-width:640px"><p style="margin:0">Classes can be created by adults (18+) only, like teachers and club advisers. To join a class, use the code your teacher gives you on the home page.</p></div>'; return; }
+  api("GET","/api/classes").then(function(d){
+    host.innerHTML = intro+'<div class="acct"><div class="stack"><form class="card form" id="cls-new"><h3>Create a class</h3><label for="cls-name">Class name</label><input id="cls-name" maxlength="60" placeholder="e.g. 9B Economics"><div class="row" style="margin-top:12px"><button class="btn" type="submit">Create class</button></div><p class="msg" id="cls-msg"></p></form>'+
+      '<div class="card"><h3>Your classes</h3>'+(d.classes.length ? '<ul class="tx">'+d.classes.map(function(c){ return '<li><div class="what"><b>'+esc(c.name)+'</b><small>Code '+esc(c.code)+' · '+c.joined+' joined'+(c.closed?' · finished':'')+'</small></div><button class="btn alt small" data-clsopen="'+esc(c.code)+'">Open</button></li>'; }).join("")+'</ul>' : '<p class="muted" style="margin:0">No classes yet.</p>')+'</div>'+
+      '<div class="card"><h3>How a session runs</h3><ol style="margin:0;padding-left:20px"><li>Show the code on the projector. Students open Pocket Money and enter it on the home page.</li><li>They take the starting quiz, read the diversification lesson, try the practice portfolio and answer the exit question. The bar at the top guides them.</li><li>Within a week, they take the after quiz on the same device.</li><li>Watch the totals here. Nothing identifies a student.</li></ol></div></div>'+
+      '<div id="cls-dash"></div></div>';
+    $("cls-new").onsubmit = function(e){ e.preventDefault();
+      api("POST","/api/classes",{name:$("cls-name").value}).then(function(c){ clsOpen = c.code; renderClassPage(); }).catch(function(er){ setMsg($("cls-msg"), er.message, "err"); }); };
+    host.querySelectorAll("[data-clsopen]").forEach(function(b){ b.onclick = function(){ clsOpen = b.dataset.clsopen; showDash(); }; });
+    if(!clsOpen && d.classes[0]) clsOpen = d.classes[0].code;
+    if(clsOpen) showDash();
+  }).catch(function(e){ host.innerHTML = intro+'<p class="msg err">'+esc(e.message)+'</p>'; });
+}
+function showDash(){
+  clearInterval(clsTimer);
+  var host = $("class-page");
+  var draw = function(){
+    if(currentPage !== "class"){ clearInterval(clsTimer); return; }
+    api("GET","/api/classes/"+clsOpen+"/results").then(function(r){
+      host.querySelectorAll("[data-clsopen]").forEach(function(b){ if(b.dataset.clsopen === r.code){ var sm = b.parentNode.querySelector("small"); if(sm) sm.textContent = "Code "+r.code+" · "+r.joined+" joined"+(r.open?"":" · finished"); } });
+      var link = location.origin+"/#join/"+r.code, f1 = function(v){ return v==null ? "–" : v.toFixed(1); };
+      var change = r.avgBefore != null && r.avgAfter != null ? r.avgAfter - r.avgBefore : null;
+      $("cls-dash").innerHTML = '<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">'+esc(r.name)+'</h3><span class="pill '+(r.open?'low':'')+'">'+(r.open?'Open':'Finished')+'</span></div>'+
+        '<p class="big-code" aria-label="Class code">'+esc(r.code)+'</p><p class="muted small" style="text-align:center;margin-top:-6px">Join at '+esc(location.host)+' with this code, or use the link: <a href="'+esc(link)+'">'+esc(link)+'</a></p>'+
+        '<div class="kpis">'+stat(r.joined,"Joined")+stat(r.before,"Did the starting quiz")+stat(r.lesson,"Read the lesson")+stat(r.portfolio,"Tried the portfolio")+
+          stat(r.exitAnswered ? Math.round(r.exitCorrect/r.exitAnswered*100)+"%" : "–","Exit question right ("+r.exitAnswered+" answered)")+stat(r.after,"Did the after quiz")+'</div>'+
+        '<h3>Quiz scores, students with both quizzes ('+r.pairs+')</h3><div class="compare"><div><div class="score">'+f1(r.avgBefore)+'</div><div class="muted">Before, out of 10</div></div><div><div class="score">'+f1(r.avgAfter)+'</div><div class="muted">After, out of 10</div></div><div><div class="score '+cls(change||0)+'">'+(change==null?"–":(change>0?"+":"")+change.toFixed(1))+'</div><div class="muted">Change ('+r.improved+' improved)</div></div></div>'+
+        (r.leaderboard.length ? '<h3>Real-stock challenge leaderboard</h3><ol style="margin:0 0 12px;padding-left:20px">'+r.leaderboard.map(function(e){ return '<li>'+esc(e.nickname)+' <span class="'+cls(e.pct)+'">'+(e.pct>0?"+":"")+e.pct.toFixed(1)+'%</span></li>'; }).join("")+'</ol>' : '')+
+        '<p class="muted small">Updates every 15 seconds. One class, one activity: treat the score change as a sign, not proof.</p>'+
+        '<div class="row"><button class="btn alt small" id="cls-csv">Download totals (CSV)</button><button class="btn alt small" id="cls-close">'+(r.open?"Finish class":"Reopen class")+'</button><button class="btn danger small" id="cls-del">Delete class</button></div></div>';
+      $("cls-csv").onclick = function(){
+        var rows = [["Class",r.name],["Code",r.code],["Joined",r.joined],["Starting quiz",r.before],["Lesson",r.lesson],["Portfolio",r.portfolio],["Exit answered",r.exitAnswered],["Exit correct",r.exitCorrect],["After quiz",r.after],["Matched pairs",r.pairs],["Average before (out of 10)",f1(r.avgBefore)],["Average after (out of 10)",f1(r.avgAfter)],["Improved",r.improved]];
+        var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(function(x){ return x.map(function(v){ v = String(v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }).join(","); }).join("\n")], {type:"text/csv"}));
+        a.download = "pocket-money-class-"+r.code+".csv"; a.click();
+      };
+      $("cls-close").onclick = function(){ api("POST","/api/classes/"+r.code+"/close",{closed:r.open}).then(draw); };
+      $("cls-del").onclick = function(){ if(confirm("Delete "+r.name+" and its results? This can't be undone.")) api("DELETE","/api/classes/"+r.code).then(function(){ clsOpen = null; renderClassPage(); }); };
+    }).catch(function(e){ $("cls-dash").innerHTML = '<p class="msg err">'+esc(e.message)+'</p>'; clearInterval(clsTimer); });
+  };
+  draw(); clsTimer = setInterval(draw, 15000);
+}
+RENDER["class"] = renderClassPage;
 
 /* ===== 80-auth.js ===== */
 /* ---------- sign in / create account ---------- */
@@ -1463,7 +1917,7 @@ function renderAccount(){
       .catch(function(e){ alert(e.message); });
   };
 }
-RENDER.account = renderAccount;
+RENDER.account = function(){ renderAccount(); $("account").insertAdjacentHTML("beforeend", '<div style="margin-top:16px;max-width:960px">'+progressCard()+'</div>'); };
 
 /* ---------- founder page ---------- */
 var FOUNDER_DEFAULT = {
@@ -1647,10 +2101,12 @@ RENDER.admin = renderAdmin;
 /* ===== 99-start.js ===== */
 /* ---------- start ---------- */
 var startHash = location.hash || "";
-if(startHash.indexOf("#login") !== 0) routeFromHash(); else show("home","");
+renderClassBar(); renderXpChip();
+var deferHash = startHash.indexOf("#login") === 0 || startHash.indexOf("#join") === 0;
+if(!deferHash) routeFromHash(); else show("home","");
 detectApi().then(loadMe).then(function(){
   renderFooterSocials();
-  if(startHash.indexOf("#login") === 0) routeFromHash();
+  if(deferHash) routeFromHash();
   else show(currentPage, currentArg, true);
   if(ME) afterSignIn();
 });
